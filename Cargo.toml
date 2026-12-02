@@ -1,5 +1,8 @@
 [workspace]
 resolver = "2"
+# The reader forks are path dependencies, not members: their own tests and dev-dependencies
+# (some of which build C) stay out of this workspace's lock file.
+exclude = ["vendor/hdf5-reader", "vendor/netcdf-reader"]
 members = ["crates/dss-core", "crates/dss-py", "crates/dss-vortex", "crates/dss-wasm"]
 default-members = ["crates/dss-core"]
 
@@ -10,19 +13,16 @@ rust-version = "1.80"
 license = "MIT"
 authors = ["CLB Engineering Corporation"]
 repository = "https://github.com/gpt-cmdr/ras-commander-fast-dss"
-homepage = "https://rascommander.info/ras/native-engine/"
-# Python wheels and the sdist are the distribution; the crates are not published to crates.io.
-publish = false
+homepage = "https://rascommander.info/engines/"
 
+# Crates are published as ras-commander-fast-dss-*; each keeps its library name (dss_core,
+# dss_vortex, ...), so code imports them as before. The Python extension (-py) and the
+# WebAssembly bindings (-wasm) are not published to crates.io (publish = false in their
+# manifests): the wheels and the sdist are their distribution.
 [workspace.dependencies]
-dss-core = { path = "crates/dss-core" }
-dss-vortex = { path = "crates/dss-vortex" }
+dss-core = { package = "ras-commander-fast-dss-core", version = "=0.1.3", path = "crates/dss-core" }
+dss-vortex = { package = "ras-commander-fast-dss-vortex", version = "=0.1.3", path = "crates/dss-vortex" }
 
 # The warp fixture test covers 43.5 million cells; unoptimised it would take far too long.
-[profile.dev.package.dss-vortex]
+[profile.dev.package.ras-commander-fast-dss-vortex]
 opt-level = 3
-
-# hdf5-reader and netcdf-reader 0.12.1 with CLB's patches: vendor/README.md and vendor/PATCHES.md.
-[patch.crates-io]
-hdf5-reader = { path = "vendor/hdf5-reader" }
-netcdf-reader = { path = "vendor/netcdf-reader" }

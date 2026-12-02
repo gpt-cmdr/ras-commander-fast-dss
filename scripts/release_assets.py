@@ -32,11 +32,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
+import os
 import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -51,25 +52,76 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+class _StripAuthOnHostChange(urllib.request.HTTPRedirectHandler):
+    """Asset downloads redirect to storage that rejects the GitHub token."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None and urllib.parse.urlsplit(newurl).netloc != urllib.parse.urlsplit(req.full_url).netloc:
+            new.remove_header("Authorization")
+        return new
+
+
 class GhRelease:
-    """The `gh` operations used on one release. Tests replace it with an in-memory fake."""
+    """The GitHub REST operations used on one release. Tests replace it with an in-memory fake.
+
+    The release jobs run on CLB's self-hosted Linux runner, which has no ``gh`` CLI, so this
+    talks to the REST API with ``GITHUB_TOKEN`` and ``GITHUB_REPOSITORY`` from the Actions
+    environment. Like ``gh release upload`` without ``--clobber``, an upload whose name already
+    exists fails (HTTP 422) instead of replacing the asset.
+    """
 
     def __init__(self, tag: str):
         self.tag = tag
+        self.token = os.environ["GITHUB_TOKEN"]
+        self.repo = os.environ["GITHUB_REPOSITORY"]
+        self.api = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+        self.opener = urllib.request.build_opener(_StripAuthOnHostChange())
+        self._release = None
+
+    def _request(self, url, *, method="GET", data=None, content_type=None,
+                 accept="application/vnd.github+json"):
+        headers = {"Accept": accept, "Authorization": f"Bearer {self.token}",
+                   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "clb-engine-release"}
+        if content_type:
+            headers["Content-Type"] = content_type
+        return self.opener.open(urllib.request.Request(url, data=data, method=method, headers=headers),
+                                timeout=600)
+
+    def release(self) -> dict:
+        if self._release is None:
+            tag = urllib.parse.quote(self.tag, safe="")
+            with self._request(f"{self.api}/repos/{self.repo}/releases/tags/{tag}") as r:
+                self._release = json.load(r)
+        return self._release
 
     def assets(self) -> list[dict]:
-        out = subprocess.run(["gh", "release", "view", self.tag, "--json", "assets"],
-                             check=True, capture_output=True, text=True).stdout
-        return json.loads(out)["assets"]
+        rid = self.release()["id"]
+        assets, page = [], 1
+        while True:
+            url = f"{self.api}/repos/{self.repo}/releases/{rid}/assets?per_page=100&page={page}"
+            with self._request(url) as r:
+                batch = json.load(r)
+            assets += batch
+            if len(batch) < 100:
+                return assets
+            page += 1
 
     def download(self, name: str, dest: Path) -> Path:
-        subprocess.run(["gh", "release", "download", self.tag, "--pattern", name,
-                        "--dir", str(dest)], check=True)
-        return dest / name
+        asset = next(a for a in self.assets() if a["name"] == name)
+        target = dest / name
+        with self._request(asset["url"], accept="application/octet-stream") as r, open(target, "wb") as f:
+            for block in iter(lambda: r.read(1 << 20), b""):
+                f.write(block)
+        return target
 
     def upload(self, paths: list[Path]) -> None:
-        # No --clobber: an existing name makes gh fail instead of replacing the asset.
-        subprocess.run(["gh", "release", "upload", self.tag, *map(str, paths)], check=True)
+        base = self.release()["upload_url"].split("{", 1)[0]
+        for path in paths:
+            url = f"{base}?name={urllib.parse.quote(path.name)}"
+            with self._request(url, method="POST", data=path.read_bytes(),
+                               content_type="application/octet-stream") as r:
+                r.read()
 
 
 def plan_attach(release, files: list[Path]) -> tuple[list[Path], list[str], list[str]]:

@@ -1,5 +1,5 @@
 [package]
-name = "dss-vortex"
+name = "ras-commander-fast-dss-vortex"
 description = "Pure-Rust gridded import for HEC-DSS: the Tier V replacement for HEC-Vortex"
 version.workspace = true
 license = "MIT AND BSD-3-Clause"
@@ -9,18 +9,20 @@ homepage.workspace = true
 edition.workspace = true
 # This crate's own MSRV, not the workspace's. hayro-jpeg2000 0.4.1 declares 1.92.
 rust-version = "1.92"
-publish.workspace = true
 
 # Exact versions, a committed lock with checksums, no C in the build graph. Enforced by
 # tests/build_graph.rs.
 # netcdf-reader's own dependency, named here for its parsers: source/netcdf/budget.rs walks a file's
 # metadata with them first. The version must stay the one netcdf-reader locks.
+[lib]
+name = "dss_vortex"
+
 [dependencies]
 dss-core.workspace = true
-hdf5-reader = { version = "=0.12.1", default-features = false }
+hdf5-reader = { package = "ras-commander-fast-dss-hdf5-reader", version = "=0.12.1", path = "../../vendor/hdf5-reader", default-features = false }
 flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
 hayro-jpeg2000 = { version = "=0.4.1", default-features = false, features = ["std"] }
-netcdf-reader = { version = "=0.12.1", default-features = false, features = ["netcdf4"] }
+netcdf-reader = { package = "ras-commander-fast-dss-netcdf-reader", version = "=0.12.1", path = "../../vendor/netcdf-reader", default-features = false, features = ["netcdf4"] }
 png = { version = "=0.18.1", default-features = false }
 same-file = { version = "=1.0.6", default-features = false }
 ruzstd = { version = "=0.9.1", default-features = false, features = ["std"] }

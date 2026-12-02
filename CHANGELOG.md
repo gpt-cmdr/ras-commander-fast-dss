@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Crates renamed for crates.io: `ras-commander-fast-dss-core`, `-vortex`, `-py` and `-wasm`.
+  Library names (`dss_core`, `dss_vortex`, `_native`, `dss_wasm`) are unchanged. The core and
+  vortex crates are publishable; `-py` and `-wasm` stay unpublished.
+- The patched `hdf5-reader` and `netcdf-reader` 0.12.1 are no longer applied through
+  `[patch.crates-io]`, which crates.io users would not get. They are published as the renamed
+  forks `ras-commander-fast-dss-hdf5-reader` and `ras-commander-fast-dss-netcdf-reader`, with
+  the same code, licences and library names.
+- CI, wheel builds and releases run on CLB self-hosted runners only. **No macOS wheels after
+  0.1.3**: CLB has no macOS runner, so macOS installs build from the sdist (Rust required).
+  Linux wheels are cross-linked with zig, and the release assets are attached through the
+  GitHub REST API. PyPI uploads use twine.
+
 ## 0.1.3
 
 Entries marked **Behaviour change** can change what existing code does or writes. Read them

@@ -30,7 +30,7 @@ def linked_packages():
     meta = json.loads(subprocess.run(args, cwd=ROOT, check=True, capture_output=True).stdout)
     by_id = {p["id"]: p for p in meta["packages"]}
     nodes = {n["id"]: n for n in meta["resolve"]["nodes"]}
-    stack = [p["id"] for p in meta["packages"] if p["name"] == "dss-py"]
+    stack = [p["id"] for p in meta["packages"] if p["name"] == "ras-commander-fast-dss-py"]
     seen = set()
     while stack:
         node = stack.pop()

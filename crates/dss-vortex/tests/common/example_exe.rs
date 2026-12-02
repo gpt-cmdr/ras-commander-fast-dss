@@ -32,7 +32,14 @@ fn build_example(name: &str) -> PathBuf {
         .filter(|p| !p.is_empty())
         .unwrap_or_else(|| test_profile(&std::env::current_exe().unwrap()));
     let out = Command::new(env!("CARGO"))
-        .args(["build", "--locked", "-p", "dss-vortex", "--example", name])
+        .args([
+            "build",
+            "--locked",
+            "-p",
+            "ras-commander-fast-dss-vortex",
+            "--example",
+            name,
+        ])
         .args([
             "--profile",
             &profile,

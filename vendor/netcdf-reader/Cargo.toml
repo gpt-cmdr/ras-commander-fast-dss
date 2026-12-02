@@ -12,7 +12,7 @@
 [package]
 edition = "2021"
 rust-version = "1.81"
-name = "netcdf-reader"
+name = "ras-commander-fast-dss-netcdf-reader"
 version = "0.12.1"
 build = false
 autolib = false
@@ -20,9 +20,9 @@ autobins = false
 autoexamples = false
 autotests = false
 autobenches = false
-description = "Pure-Rust NetCDF-3 classic and NetCDF-4 (HDF5-backed) file reader"
+description = "Pure-Rust NetCDF-3 classic and NetCDF-4 (HDF5-backed) file reader. A fork of netcdf-reader 0.12.1 (roteiro-gis/netcdf-rust) with CLB's resource-limit patches, used by ras-commander-fast-dss"
 homepage = "https://github.com/roteiro-gis/netcdf-rust"
-documentation = "https://docs.rs/netcdf-reader"
+documentation = "https://docs.rs/ras-commander-fast-dss-netcdf-reader"
 readme = "README.md"
 keywords = [
     "netcdf",
@@ -36,7 +36,7 @@ categories = [
     "parser-implementations",
 ]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/roteiro-gis/netcdf-rust"
+repository = "https://github.com/gpt-cmdr/ras-commander-fast-dss"
 
 [features]
 bench-memory-profile = []
@@ -93,7 +93,9 @@ version = "0.4"
 optional = true
 
 [dependencies.hdf5-reader]
-version = "0.12.1"
+package = "ras-commander-fast-dss-hdf5-reader"
+version = "=0.12.1"
+path = "../hdf5-reader"
 optional = true
 
 [dependencies.memmap2]
