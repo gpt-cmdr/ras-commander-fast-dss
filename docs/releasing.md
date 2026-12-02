@@ -27,7 +27,7 @@ The Python distribution `ras-commander-fast-dss` is the release artifact. Its ve
      cross-linked with zig) and the sdist. Each job first checks the tag against
      `Cargo.toml` and `pyproject.toml` (`scripts/check_release_tag.py`). The Windows and
      Linux x86_64 glibc wheels and the sdist are installed and smoke-tested; the other Linux
-     wheels are checked with `auditwheel show`. There are no macOS wheels after 0.1.3 (CLB
+     wheels are checked with an ELF check (`scripts/check_linux_wheel_tags.py`). There are no macOS wheels after 0.1.3 (CLB
      has no macOS runner). The README states the dependency (numpy) and tested-OS caveats;
      keep them current.
    - **Publish:** once every build passed, one job attaches the artifacts and `SHA256SUMS` to

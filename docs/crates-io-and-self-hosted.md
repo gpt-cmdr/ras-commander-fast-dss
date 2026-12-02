@@ -50,7 +50,7 @@ version of the fork crate and is recorded in `vendor/PATCHES.md`.
 - **Release coverage changes:**
   - **No macOS wheels after 0.1.3**, because CLB has no macOS runner.
   - The Windows x86_64 and Linux x86_64 glibc wheels are installed and smoke-tested.
-  - The three Linux wheels the runner cannot execute (aarch64 glibc, x86_64 musl and aarch64 musl) are checked with `auditwheel show` only. Before this change they were smoke-tested in Alpine containers or on arm runners.
+  - The three Linux wheels the runner cannot execute (aarch64 glibc, x86_64 musl and aarch64 musl) are checked with an ELF check (`scripts/check_linux_wheel_tags.py`) only. Before this change they were smoke-tested in Alpine containers or on arm runners.
 - crates.io publishing is opt-in. It needs:
   - the repository variable `PUBLISH_CRATES` set to `true`;
   - a `crates-io` environment holding `CARGO_REGISTRY_TOKEN`.

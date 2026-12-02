@@ -7,7 +7,8 @@ name: Wheels
 # Platforms: Windows x86_64 (built and smoke-tested on the CLB Windows runner) and Linux
 # x86_64/aarch64, glibc (manylinux 2_17) and musl (musllinux_1_2), all cross-linked with zig
 # on the CLB Linux x86_64 runner (no Docker there). The Linux x86_64 glibc wheel is installed
-# and smoke-tested; the other three Linux wheels are checked with auditwheel only, since the
+# and smoke-tested; every Linux wheel is checked from its ELF files (needed libraries and GLIBC
+# versions; scripts/check_linux_wheel_tags.py), since the
 # runner cannot execute them. There is no CLB macOS runner, so 0.1.3 is the last release with
 # macOS wheels.
 on:
@@ -102,15 +103,16 @@ jobs:
           if [ -x smoke-venv/bin/python ]; then py=smoke-venv/bin/python; else py=smoke-venv/Scripts/python.exe; fi
           "$py" -m pip install "${wheels[0]}"
           "$py" -I tests/smoke_wheel.py
-      # Wheels the runner cannot execute: the platform tag in the filename must be one the
-      # wheel's symbol versions allow (auditwheel show).
-      - name: Platform tag check (auditwheel)
+      # Every Linux wheel, including those the runner cannot execute: its ELF files' needed
+      # libraries and GLIBC symbol versions must fit the platform tag in the filename. Reads
+      # the files directly (auditwheel's host library lookup fails on the CLB runner).
+      - name: Platform tag check
         if: ${{ runner.os == 'Linux' }}
         shell: bash
         run: |
           py="${{ steps.py.outputs.python-path }}"
-          "$py" -m pip install --disable-pip-version-check "auditwheel>=6,<7"
-          "$py" -m auditwheel show dist/*.whl
+          "$py" -m pip install --disable-pip-version-check "pyelftools>=0.31,<1"
+          "$py" scripts/check_linux_wheel_tags.py dist/*.whl
       - uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.platform }}
