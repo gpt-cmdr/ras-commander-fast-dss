@@ -1,7 +1,6 @@
 # Plan: crates.io names, publishable readers, self-hosted releases
 
-Status: proposed in the pull request that adds this file. Nothing is published until the
-maintainer approves a release.
+Status: implemented for the 0.2.0 release.
 
 ## Crate names
 

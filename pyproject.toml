@@ -4,13 +4,13 @@ build-backend = "maturin"
 
 [project]
 name = "ras-commander-fast-dss"
-version = "0.1.3"
+version = "0.2.0"
 description = "Native (Rust) HEC-DSS engine for ras-commander and hms-commander: DSS6 and DSS7 read and write without Java"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT AND BSD-3-Clause"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
-authors = [{ name = "CLB Engineering Corporation" }]
+authors = [{ name = "William M. Katzenmeyer" }]
 keywords = ["hec-dss", "dss", "hec-ras", "hec-hms", "hydrology", "hydraulics", "time-series"]
 classifiers = [
     "Development Status :: 4 - Beta",

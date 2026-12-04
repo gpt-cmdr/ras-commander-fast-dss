@@ -1,18 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
-- Crates renamed for crates.io: `ras-commander-fast-dss-core`, `-vortex`, `-py` and `-wasm`.
-  Library names (`dss_core`, `dss_vortex`, `_native`, `dss_wasm`) are unchanged. The core and
-  vortex crates are publishable; `-py` and `-wasm` stay unpublished.
-- The patched `hdf5-reader` and `netcdf-reader` 0.12.1 are no longer applied through
-  `[patch.crates-io]`, which crates.io users would not get. They are published as the renamed
-  forks `ras-commander-fast-dss-hdf5-reader` and `ras-commander-fast-dss-netcdf-reader`, with
-  the same code, licences and library names.
-- CI, wheel builds and releases run on CLB self-hosted runners only. **No macOS wheels after
-  0.1.3**: CLB has no macOS runner, so macOS installs build from the sdist (Rust required).
-  Linux wheels are cross-linked with zig, and the release assets are attached through the
-  GitHub REST API. PyPI uploads use twine.
+### Changed
+
+- **Crates published to crates.io and renamed to the `ras-commander-fast-*` family scheme:**
+  `ras-commander-fast-dss-core` and `ras-commander-fast-dss-vortex` are published to crates.io;
+  `ras-commander-fast-dss-py` and `ras-commander-fast-dss-wasm` stay unpublished (`publish = false`,
+  distributed as Python wheels/sdist and WebAssembly). Library target names (`dss_core`,
+  `dss_vortex`, `_native`, `dss_wasm`) and the Python module name (`ras_commander_fast_dss`) are
+  unchanged.
+- **Patched readers published as named forks:** `hdf5-reader` and `netcdf-reader` 0.12.1 are no
+  longer wired through `[patch.crates-io]` (which crates.io does not honor). They are published as
+  `ras-commander-fast-dss-hdf5-reader` and `ras-commander-fast-dss-netcdf-reader` (0.12.1) with the
+  same patched source, original `MIT OR Apache-2.0` licenses, attribution, and library names, so
+  crates.io consumers of `ras-commander-fast-dss-vortex` receive the resource-limit hardening in
+  `vendor/PATCHES.md`.
+- **Authors metadata aligned to `William M. Katzenmeyer`** across `Cargo.toml`, `pyproject.toml`,
+  `LICENSE`, and `README.md`.
+- **CI, wheel builds and releases run on CLB self-hosted runners only.** **No prebuilt macOS wheels
+  after 0.1.3**: CLB has no macOS runner, so macOS installs build from the sdist (Rust required).
+  Linux wheels (x86_64 and aarch64, manylinux2014 and musllinux_1_2) are cross-linked with zig and
+  verified from their ELF metadata; release assets are attached through the GitHub REST API, and
+  PyPI uploads use twine.
 
 ## 0.1.3
 

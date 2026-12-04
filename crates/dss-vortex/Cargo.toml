@@ -1,6 +1,10 @@
 [package]
 name = "ras-commander-fast-dss-vortex"
 description = "Pure-Rust gridded import for HEC-DSS: the Tier V replacement for HEC-Vortex"
+readme = "../../README.md"
+keywords = ["hec-dss", "hec-vortex", "grib", "netcdf", "hydrology"]
+categories = ["science", "science::geo"]
+exclude = ["tests/data/km_to_m_indriya.txt.gz"]
 version.workspace = true
 license = "MIT AND BSD-3-Clause"
 authors.workspace = true

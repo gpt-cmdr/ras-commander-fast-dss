@@ -7,11 +7,11 @@ members = ["crates/dss-core", "crates/dss-py", "crates/dss-vortex", "crates/dss-
 default-members = ["crates/dss-core"]
 
 [workspace.package]
-version = "0.1.3"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.80"
 license = "MIT"
-authors = ["CLB Engineering Corporation"]
+authors = ["William M. Katzenmeyer"]
 repository = "https://github.com/gpt-cmdr/ras-commander-fast-dss"
 homepage = "https://rascommander.info/engines/"
 
@@ -20,8 +20,8 @@ homepage = "https://rascommander.info/engines/"
 # WebAssembly bindings (-wasm) are not published to crates.io (publish = false in their
 # manifests): the wheels and the sdist are their distribution.
 [workspace.dependencies]
-dss-core = { package = "ras-commander-fast-dss-core", version = "=0.1.3", path = "crates/dss-core" }
-dss-vortex = { package = "ras-commander-fast-dss-vortex", version = "=0.1.3", path = "crates/dss-vortex" }
+dss-core = { package = "ras-commander-fast-dss-core", version = "=0.2.0", path = "crates/dss-core" }
+dss-vortex = { package = "ras-commander-fast-dss-vortex", version = "=0.2.0", path = "crates/dss-vortex" }
 
 # The warp fixture test covers 43.5 million cells; unoptimised it would take far too long.
 [profile.dev.package.ras-commander-fast-dss-vortex]

@@ -1,6 +1,9 @@
 [package]
 name = "ras-commander-fast-dss-core"
-description = "Pure-Rust reader and writer for HEC-DSS version 6 and 7 files (RAS Commander fast-dss engine; experimental)"
+description = "Pure-Rust reader and writer for HEC-DSS version 6 and 7 files (RAS Commander fast-dss engine)"
+readme = "../../README.md"
+keywords = ["hec-dss", "dss", "hec-ras", "hec-hms", "hydrology"]
+categories = ["science", "parser-implementations"]
 version.workspace = true
 license.workspace = true
 authors.workspace = true
