@@ -26,7 +26,11 @@ const NATIVE_BUILD_TOOLS: &[&str] = &[
 const PURE_SYS_CRATES: &[&str] = &["js-sys", "linux-raw-sys", "web-sys", "windows-sys"];
 
 /// The graphs that ship: this crate, and the wheel with its `vortex` feature on.
-const SHIPPED_ROOTS: &[&str] = &["dss-vortex", "dss-py", "dss-core"];
+const SHIPPED_ROOTS: &[&str] = &[
+    "ras-commander-fast-dss-vortex",
+    "ras-commander-fast-dss-py",
+    "ras-commander-fast-dss-core",
+];
 
 #[derive(Debug, Default)]
 struct Package {
@@ -129,7 +133,7 @@ fn shipped_graphs_have_no_native_build_dependency() {
 fn the_check_detects_each_kind_of_native_dependency() {
     for native in ["libz-sys", "cc", "cmake", "bindgen", "pkg-config"] {
         let lock = format!(
-            "[[package]]\nname = \"dss-vortex\"\nversion = \"0.0.1\"\ndependencies = [\n \"mid 1.0.0\",\n]\n\n\
+            "[[package]]\nname = \"ras-commander-fast-dss-vortex\"\nversion = \"0.0.1\"\ndependencies = [\n \"mid 1.0.0\",\n]\n\n\
              [[package]]\nname = \"mid\"\nversion = \"1.0.0\"\ndependencies = [\n \"{native}\",\n]\n\n\
              [[package]]\nname = \"mid\"\nversion = \"2.0.0\"\n\n\
              [[package]]\nname = \"{native}\"\nversion = \"1.0.0\"\n"
@@ -140,7 +144,7 @@ fn the_check_detects_each_kind_of_native_dependency() {
 
 #[test]
 fn the_check_follows_versions_and_ignores_unreachable_and_pure_crates() {
-    let lock = "[[package]]\nname = \"dss-vortex\"\nversion = \"0.0.1\"\ndependencies = [\n \"js-sys\",\n \"mid 2.0.0\",\n]\n\n\
+    let lock = "[[package]]\nname = \"ras-commander-fast-dss-vortex\"\nversion = \"0.0.1\"\ndependencies = [\n \"js-sys\",\n \"mid 2.0.0\",\n]\n\n\
          [[package]]\nname = \"js-sys\"\nversion = \"0.3.0\"\n\n\
          [[package]]\nname = \"mid\"\nversion = \"1.0.0\"\ndependencies = [\n \"cc\",\n]\n\n\
          [[package]]\nname = \"mid\"\nversion = \"2.0.0\"\n\n\

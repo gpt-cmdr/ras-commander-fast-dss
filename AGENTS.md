@@ -5,19 +5,18 @@ should read `docs/releasing.md` and `CHANGELOG.md` as well.
 
 ## GitHub Actions runners
 
-- **Routine CI is Linux and Windows only.** `ci.yml` runs on pushes to `main` and on pull
-  requests, on GitHub-hosted Linux and Windows runners. Do not add macOS, or any other
-  runner type, to routine CI.
-- **Approved release builds may use GitHub-hosted runners, including macOS,** only after
-  the maintainer approves each release run through the protected `pypi` environment.
+- **CLB self-hosted runners only.** `ci.yml`, `build.yml` and `release.yml` run on CLB's
+  self-hosted Linux and Windows runners (`clb-ci-linux`, `clb-ci-windows`). There are no
+  GitHub-hosted jobs and no macOS jobs (CLB has no macOS runner; 0.1.3 was the last release
+  with prebuilt macOS wheels). Pull requests from forks do not run automatically on CLB
+  runners.
+- **Release builds are gated by GitHub Releases and protected environments.**
   - `release.yml` runs only when the maintainer publishes a GitHub Release. Nothing in it
     runs on a push, a tag push, a schedule, a dispatch or another workflow's completion.
-  - Every job of `release.yml` and of `build.yml`, the wheel builds (macOS included), the
-    sdist and the publish job, names `environment: pypi`. The environment's required
-    reviewer must approve before any of those runners start. A gate on the publish job
-    alone would not gate the builds, so do not remove the environment from a build job.
+  - Every wheel, sdist and PyPI publish job names `environment: pypi`. The crates publish job
+    names `environment: crates-io` and is opt-in via `vars.PUBLISH_CRATES == 'true'`.
   - `build.yml` has no trigger of its own; only `release.yml` calls it.
-- **Agents never start hosted jobs on their own.** Do not push, open or update a pull
+- **Agents never start release jobs on their own.** Do not push, open or update a pull
   request, publish a release, dispatch, re-run or approve a run unless the maintainer has
   approved that specific run. A request to implement, test or commit something is not
   such an approval. Approval of one run does not cover retries or later runs.

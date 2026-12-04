@@ -1,6 +1,8 @@
 name: CI
-# Routine CI: Linux and Windows only. macOS wheels are built and tested only by the
-# approval-gated release workflow (release.yml, build.yml); see AGENTS.md.
+# Routine CI: Linux and Windows on CLB's self-hosted runners only; there is no GitHub-hosted
+# job or fallback, and no macOS job (CLB has no macOS runner). Pull requests from forks do not
+# run, so untrusted code never reaches a CLB runner; a maintainer re-runs them from a branch
+# in this repository.
 on:
   push:
     branches: [main]
@@ -16,56 +18,104 @@ env:
 jobs:
   source:
     name: Sources and notices
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.99.1
+      - name: Cargo on PATH
+        run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-python@v6
+        id: py
         with:
           python-version: '3.13'
-      - run: python scripts/verify_sources.py
-      - run: python scripts/dependency_notices.py --check
+      - run: '"${{ steps.py.outputs.python-path }}" scripts/verify_sources.py'
+      - run: '"${{ steps.py.outputs.python-path }}" scripts/dependency_notices.py --check'
+      # The crates that go to crates.io package and verify on their own (the reader forks
+      # first: the core and vortex crates resolve them from the registry only after they are
+      # published, so their dry runs come after the first real release).
+      - run: cargo package --manifest-path vendor/hdf5-reader/Cargo.toml --allow-dirty --no-verify
+      - run: cargo publish --locked --dry-run -p ras-commander-fast-dss-core
 
   rust:
     name: Rust (${{ matrix.os }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - os: linux
+            runner: [self-hosted, Linux, X64, clb-ci-linux]
+          - os: windows
+            runner: [self-hosted, Windows, X64, clb-ci-windows]
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.99.1
         with:
           components: rustfmt,clippy
+      - name: Cargo on PATH
+        if: runner.os != 'Windows'
+        shell: bash
+        run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
+      - name: Cargo on Windows PATH
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          echo %CARGO_HOME%\bin>>"%GITHUB_PATH%"
+          "%CARGO_HOME%\bin\cargo.exe" --version
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: "false"
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
-      # dss-py is a Python extension module; the wheel job below tests it.
-      - run: cargo test --locked --workspace --exclude dss-py
+      # The Python extension module crate is tested by the wheel job below.
+      - run: cargo test --locked --workspace --exclude ras-commander-fast-dss-py
 
   wasm:
     name: WebAssembly build
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.99.1
         with:
           targets: wasm32-unknown-unknown
+      - name: Cargo on PATH
+        run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check --locked -p dss-wasm --target wasm32-unknown-unknown
+        with:
+          cache-bin: "false"
+      - run: cargo check --locked -p ras-commander-fast-dss-wasm --target wasm32-unknown-unknown
 
   wheel:
     name: Wheel tests (${{ matrix.os }}, Python 3.10 and 3.13)
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+        include:
+          - os: linux
+            runner: [self-hosted, Linux, X64, clb-ci-linux]
+          - os: windows
+            runner: [self-hosted, Windows, X64, clb-ci-windows]
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.99.1
+      - name: Cargo on PATH
+        if: runner.os != 'Windows'
+        shell: bash
+        run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
+      - name: Cargo on Windows PATH
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          echo %CARGO_HOME%\bin>>"%GITHUB_PATH%"
+          "%CARGO_HOME%\bin\cargo.exe" --version
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-bin: "false"
       - uses: actions/setup-python@v6
         id: py310
         with:
@@ -76,13 +126,17 @@ jobs:
           python-version: '3.13'
       # dist/: the release wheel. dist-test/: a test wheel with the `test-hooks` feature, the
       # only build that exports fault injection. maturin's --features replaces the pyproject
-      # list, so the test build names `vortex` again.
+      # list, so the test build names `vortex` again. On Linux, zig links manylinux2014 without
+      # Docker, as the release does.
       - name: Build one abi3 wheel, and a test wheel with fault hooks
         shell: bash
         run: |
-          "${{ steps.py313.outputs.python-path }}" -m pip install "maturin>=1.9,<2"
-          "${{ steps.py313.outputs.python-path }}" -m maturin build --release --locked --out dist
-          "${{ steps.py313.outputs.python-path }}" -m maturin build --release --locked --features vortex,test-hooks --out dist-test
+          py="${{ steps.py313.outputs.python-path }}"
+          "$py" -m pip install "maturin>=1.9,<2"
+          compat=()
+          if [ "$RUNNER_OS" = Linux ]; then "$py" -m pip install ziglang; compat=(--zig --compatibility manylinux2014); fi
+          "$py" -m maturin build --release --locked "${compat[@]}" --out dist
+          "$py" -m maturin build --release --locked "${compat[@]}" --features vortex,test-hooks --out dist-test
       - name: Python tests against the installed wheel
         shell: bash
         # -I keeps the repository's python/ tree off sys.path, so the tests import the wheel.
@@ -101,17 +155,22 @@ jobs:
 
   sdist:
     name: Source distribution builds and imports
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.99.1
+      - name: Cargo on PATH
+        run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
       - uses: actions/setup-python@v6
+        id: py
         with:
           python-version: '3.13'
-      - run: python -m pip install "maturin>=1.9,<2"
-      - run: python -m maturin sdist --out dist
       - name: Build from the sdist in a fresh venv
         run: |
-          python -m venv /tmp/sdist-venv
-          /tmp/sdist-venv/bin/python -m pip install dist/*.tar.gz
-          /tmp/sdist-venv/bin/python -I tests/smoke_wheel.py
+          py="${{ steps.py.outputs.python-path }}"
+          "$py" -m pip install "maturin>=1.9,<2"
+          "$py" -m maturin sdist --out dist
+          "$py" -m venv "$RUNNER_TEMP/sdist-venv"
+          "$RUNNER_TEMP/sdist-venv/bin/python" -m pip install dist/*.tar.gz
+          "$RUNNER_TEMP/sdist-venv/bin/python" -I tests/smoke_wheel.py

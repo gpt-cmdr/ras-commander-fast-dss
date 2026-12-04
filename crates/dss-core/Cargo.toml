@@ -1,6 +1,9 @@
 [package]
-name = "dss-core"
-description = "Pure-Rust reader and writer for HEC-DSS version 6 and 7 files"
+name = "ras-commander-fast-dss-core"
+description = "Pure-Rust reader and writer for HEC-DSS version 6 and 7 files (RAS Commander fast-dss engine)"
+readme = "../../README.md"
+keywords = ["hec-dss", "dss", "hec-ras", "hec-hms", "hydrology"]
+categories = ["science", "parser-implementations"]
 version.workspace = true
 license.workspace = true
 authors.workspace = true
@@ -8,7 +11,9 @@ repository.workspace = true
 homepage.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+
+[lib]
+name = "dss_core"
 
 [dependencies]
 miniz_oxide = "0.8"
@@ -20,7 +25,7 @@ test-hooks = []
 
 # The tests of this crate run with the fault hooks; release builds of dependents do not.
 [dev-dependencies]
-dss-core = { path = ".", features = ["test-hooks"] }
+dss-core = { package = "ras-commander-fast-dss-core", path = ".", features = ["test-hooks"] }
 
 # P19a lock detection: safe fcntl(F_GETLK / F_OFD_GETLK) wrapper, so dss-core keeps
 # #![forbid(unsafe_code)]. libc (its only runtime dependency besides bitflags/cfg-if)

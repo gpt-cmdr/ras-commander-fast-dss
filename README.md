@@ -11,22 +11,23 @@ SNODAS and Zarr v2) into DSS grids, the job HEC-Vortex does for HEC-HMS and HEC-
 FAST-DSS on the [RAS Commander website](https://rascommander.info/ras/native-engine/).
 
 ```bash
+# Python package (PyPI)
 pip install ras-commander-fast-dss
+
+# Rust crates (crates.io)
+cargo add ras-commander-fast-dss-core
+cargo add ras-commander-fast-dss-vortex
 ```
 
-Wheels are abi3 (one wheel covers CPython 3.10 and later) for Windows x86_64, for Linux
-x86_64 and aarch64 (manylinux and musllinux), and, from 0.1.3, for macOS arm64 and x86_64
-(separate wheels, not universal2). Routine CI builds and tests on Linux and Windows. The
-macOS wheels are built and tested in the release workflow on macOS 15, and the engine's
-killed-process matrix was qualified on macOS 15 arm64 and x86_64 before release. The source
-distribution is published with every release: other platforms can build it with a Rust
-toolchain; the build has no C dependencies.
+Wheels are abi3 (one wheel covers CPython 3.10 and later) for Windows x86_64 and for Linux
+x86_64 and aarch64 (manylinux2014 and musllinux_1_2). Routine CI and releases run on Linux and
+Windows. Version 0.1.3 was the last release with prebuilt macOS wheels; from 0.2.0, macOS users
+and other platforms can build from the published source distribution with a Rust toolchain (the
+build has no C dependencies).
 
-On macOS, the extension module itself targets macOS 11.0 (arm64) and 10.12 (x86_64) and
-links only system libraries. Its dependencies set their own requirements: recent numpy
-releases publish macOS wheels for macOS 14 and later, and so does your Python build. On an
-older macOS, pip may choose an older compatible numpy or pandas, or none; only macOS 15 is
-tested.
+The Rust format engine (`ras-commander-fast-dss-core`, library name `dss_core`) and gridded
+importer (`ras-commander-fast-dss-vortex`, library name `dss_vortex`) are also published on
+[crates.io](https://crates.io/crates/ras-commander-fast-dss-core).
 
 ## Quick example
 
@@ -192,12 +193,12 @@ Performance is qualified internally against HEC's DSS C library, pydsstools, hec
 
 | Path | Contents |
 |---|---|
-| `crates/dss-core` | The format engine: DSS6 and DSS7 readers and writers (`#![forbid(unsafe_code)]`) |
-| `crates/dss-vortex` | Gridded import and grid tools |
-| `crates/dss-py` | PyO3 binding, built with maturin into `ras_commander_fast_dss._native` |
-| `crates/dss-wasm` | Read-only WebAssembly binding |
+| `crates/dss-core` | `ras-commander-fast-dss-core` (library `dss_core`): DSS6 and DSS7 readers and writers (`#![forbid(unsafe_code)]`) |
+| `crates/dss-vortex` | `ras-commander-fast-dss-vortex` (library `dss_vortex`): gridded import and grid tools |
+| `crates/dss-py` | `ras-commander-fast-dss-py`: PyO3 binding, built with maturin into `ras_commander_fast_dss._native` |
+| `crates/dss-wasm` | `ras-commander-fast-dss-wasm`: read-only WebAssembly binding |
 | `python/ras_commander_fast_dss` | The Python API |
-| `vendor/` | `hdf5-reader` and `netcdf-reader` 0.12.1 with local patches ([PATCHES.md](vendor/PATCHES.md)) |
+| `vendor/` | `ras-commander-fast-dss-hdf5-reader` and `ras-commander-fast-dss-netcdf-reader` 0.12.1: forks of `hdf5-reader` and `netcdf-reader` with local resource-limit patches ([PATCHES.md](vendor/PATCHES.md)) |
 | `fixtures/public/` | Public and synthetic test files, each with its provenance in [README.md](fixtures/public/README.md) |
 | `docs/format/` | DSS6 and DSS7 format specifications |
 | `benchmarks/` | A reproducible cross-tool benchmark on generated data ([README.md](benchmarks/README.md)) |
@@ -209,8 +210,8 @@ themselves are stated in the code, the committed tests and [`docs/format/`](docs
 ## Build from source
 
 ```bash
-cargo test --locked                                   # dss-core
-cargo test --locked --workspace --exclude dss-py
+cargo test --locked                                   # ras-commander-fast-dss-core
+cargo test --locked --workspace --exclude ras-commander-fast-dss-py
 python -m pip install maturin
 python -m maturin build --release --locked --out dist
 python -m pip install dist/*.whl pytest
@@ -247,9 +248,9 @@ FAST-DSS is an independent open-source project. It is not affiliated with, endor
 
 ## License
 
-MIT; see [LICENSE](LICENSE). Some modules port code under other permissive licences
-(BSD-3-Clause, MIT): [NOTICE](NOTICE) names each one and carries its notice, and
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) covers the Rust dependencies.
+MIT, Copyright (c) 2026 William M. Katzenmeyer; see [LICENSE](LICENSE). Some modules port code
+under other permissive licences (BSD-3-Clause, MIT): [NOTICE](NOTICE) names each one and carries
+its notice, and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) covers the Rust dependencies.
 
 HEC-DSS, HEC-RAS, HEC-HMS, HEC-DSSVue and HEC-Vortex are products of the US Army Corps of
 Engineers Hydrologic Engineering Center. This project is independent of HEC and USACE.

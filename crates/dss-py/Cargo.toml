@@ -1,6 +1,6 @@
 [package]
-name = "dss-py"
-description = "Python bindings for dss-core"
+name = "ras-commander-fast-dss-py"
+description = "Python bindings for ras-commander-fast-dss-core"
 version.workspace = true
 license = "MIT AND BSD-3-Clause"
 authors.workspace = true
@@ -8,7 +8,8 @@ repository.workspace = true
 homepage.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-publish.workspace = true
+# Distributed as the Python wheel / the npm-style wasm package, not on crates.io.
+publish = false
 
 [lib]
 name = "_native"

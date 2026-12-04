@@ -24,7 +24,11 @@ const SHIPPED_TARGETS: &[&str] = &[
     "x86_64-apple-darwin",
     "aarch64-apple-darwin",
 ];
-const SHIPPED_ROOTS: &[&str] = &["dss-vortex", "dss-core", "dss-py"];
+const SHIPPED_ROOTS: &[&str] = &[
+    "ras-commander-fast-dss-vortex",
+    "ras-commander-fast-dss-core",
+    "ras-commander-fast-dss-py",
+];
 
 const SPAWNS: &[&str] = &[
     "Command::new",
@@ -474,22 +478,24 @@ fn any_new_build_script_fails_even_an_innocent_one() {
     );
 }
 
-/// In-tree through `[patch.crates-io]`, with CLB's patches.
-const VENDORED: &[&str] = &["hdf5-reader", "netcdf-reader"];
+/// In-tree under `vendor/<upstream name>`, with CLB's patches, published as renamed forks
+/// (`ras-commander-fast-dss-<upstream name>`) so that crates.io users get the patches too.
+const VENDORED: &[&str] = &[
+    "ras-commander-fast-dss-hdf5-reader",
+    "ras-commander-fast-dss-netcdf-reader",
+];
 
 #[test]
 fn the_vendored_readers_keep_their_licences_and_add_no_build_step() {
     let root = workspace_root();
     let manifest = fs::read_to_string(root.join("Cargo.toml")).unwrap();
-    let patch = manifest.split("[patch.crates-io]").nth(1).unwrap();
-    let listed: Vec<&str> = patch
-        .lines()
-        .filter_map(|line| line.split(" = ").next())
-        .filter(|name| !name.trim().is_empty())
-        .collect();
-    assert_eq!(listed, VENDORED, "only the readers are patched");
+    assert!(
+        !manifest.contains("[patch.crates-io]"),
+        "a [patch.crates-io] would not reach crates.io users; depend on the renamed forks"
+    );
     for crate_name in VENDORED {
-        let dir = root.join("vendor").join(crate_name);
+        let upstream = crate_name.strip_prefix("ras-commander-fast-dss-").unwrap();
+        let dir = root.join("vendor").join(upstream);
         for licence in ["LICENSE-MIT", "LICENSE-APACHE"] {
             assert!(dir.join(licence).is_file(), "{crate_name} lacks {licence}");
         }
@@ -503,6 +509,15 @@ fn the_vendored_readers_keep_their_licences_and_add_no_build_step() {
             "{crate_name}"
         );
         assert!(toml.contains("version = \"0.12.1\""), "{crate_name}");
+        assert!(
+            toml.contains(&format!("name = \"{crate_name}\"")),
+            "{crate_name}"
+        );
+        let lib = upstream.replace('-', "_");
+        assert!(
+            toml.contains(&format!("name = \"{lib}\"")),
+            "{crate_name} keeps its library name"
+        );
     }
     let patches = fs::read_to_string(root.join("vendor/PATCHES.md")).unwrap();
     assert!(patches.contains("| # |"), "the record of changes is there");
@@ -511,7 +526,7 @@ fn the_vendored_readers_keep_their_licences_and_add_no_build_step() {
 #[test]
 fn the_wheel_licence_bundle_lists_exactly_the_linked_crates() {
     let root = workspace_root();
-    let packages = load(&root, &["dss-py"], SHIPPED_TARGETS, &[]);
+    let packages = load(&root, &["ras-commander-fast-dss-py"], SHIPPED_TARGETS, &[]);
     let linked: BTreeSet<String> = packages
         .iter()
         .filter(|p| p.linked && (p.registry || VENDORED.contains(&p.name.as_str())))

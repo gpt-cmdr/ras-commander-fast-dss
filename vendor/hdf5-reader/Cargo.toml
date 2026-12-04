@@ -12,7 +12,7 @@
 [package]
 edition = "2021"
 rust-version = "1.81"
-name = "hdf5-reader"
+name = "ras-commander-fast-dss-hdf5-reader"
 version = "0.12.1"
 build = false
 autolib = false
@@ -20,9 +20,9 @@ autobins = false
 autoexamples = false
 autotests = false
 autobenches = false
-description = "Pure-Rust, read-only HDF5 file decoder with no C dependencies"
+description = "Pure-Rust, read-only HDF5 file decoder with no C dependencies. A fork of hdf5-reader 0.12.1 (roteiro-gis/netcdf-rust) with CLB's resource-limit patches, used by ras-commander-fast-dss"
 homepage = "https://github.com/roteiro-gis/netcdf-rust"
-documentation = "https://docs.rs/hdf5-reader"
+documentation = "https://docs.rs/ras-commander-fast-dss-hdf5-reader"
 readme = "README.md"
 keywords = [
     "hdf5",
@@ -35,7 +35,7 @@ categories = [
     "parser-implementations",
 ]
 license = "MIT OR Apache-2.0"
-repository = "https://github.com/roteiro-gis/netcdf-rust"
+repository = "https://github.com/gpt-cmdr/ras-commander-fast-dss"
 
 [features]
 default = [

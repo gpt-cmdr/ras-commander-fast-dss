@@ -1,9 +1,11 @@
 name: Release
 # A release starts only when the maintainer publishes a GitHub Release whose tag is
-# v<version>. Nothing here runs on a push, a tag push or a dispatch. Every job runs on a
-# GitHub-hosted runner and is attached to the protected `pypi` environment, so each job
-# waits for the environment's required reviewer before a runner starts. Approve the build
-# jobs first; the publish job asks again once the artifacts exist.
+# v<version>. Nothing here runs on a push, a tag push or a dispatch. Every job runs on CLB's
+# self-hosted runners (no GitHub-hosted job or fallback) and is attached to a protected
+# environment (`pypi`, or `crates-io` for the crates), so each job waits for the
+# environment's required reviewer before a runner starts. Approve the build jobs first; the
+# publish jobs ask again once the artifacts exist. The CLB Linux runner has no gh CLI or
+# Docker: scripts/release_assets.py talks to the GitHub REST API, and twine uploads to PyPI.
 on:
   release:
     types: [published]
@@ -21,23 +23,27 @@ jobs:
 
   sdist:
     name: Source distribution
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
     environment: pypi
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
+        id: py
         with:
           python-version: '3.13'
-      - run: python scripts/check_release_tag.py
-      - run: python scripts/verify_sources.py
       - uses: dtolnay/rust-toolchain@1.99.1
-      - run: python -m pip install maturin==1.15.0
-      - run: python -m maturin sdist --out dist
+      - name: Cargo on PATH
+        run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
       - name: Build from the sdist in a fresh venv and smoke-test it
         run: |
-          python -m venv /tmp/sdist-venv
-          /tmp/sdist-venv/bin/python -m pip install dist/*.tar.gz
-          /tmp/sdist-venv/bin/python -I tests/smoke_wheel.py
+          py="${{ steps.py.outputs.python-path }}"
+          "$py" scripts/check_release_tag.py
+          "$py" scripts/verify_sources.py
+          "$py" -m pip install --disable-pip-version-check maturin==1.15.0
+          "$py" -m maturin sdist --out dist
+          "$py" -m venv "$RUNNER_TEMP/sdist-venv"
+          "$RUNNER_TEMP/sdist-venv/bin/python" -m pip install dist/*.tar.gz
+          "$RUNNER_TEMP/sdist-venv/bin/python" -I tests/smoke_wheel.py
       - uses: actions/upload-artifact@v4
         with:
           name: dist-source
@@ -47,17 +53,17 @@ jobs:
   publish:
     name: Attach to the GitHub Release and publish to PyPI
     needs: [wheels, sdist]
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
     environment: pypi
     permissions:
       contents: write
-      id-token: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
+        id: py
         with:
           python-version: '3.13'
-      - run: python scripts/check_release_tag.py
+      - run: '"${{ steps.py.outputs.python-path }}" scripts/check_release_tag.py'
       - uses: actions/download-artifact@v4
         with:
           pattern: dist-*
@@ -65,11 +71,12 @@ jobs:
           path: dist
       - name: Checksums
         # SHA256SUMS stays outside dist/, which holds only the distributions PyPI receives.
+        # Five wheels (Windows x86_64; manylinux and musllinux, x86_64 and aarch64) and the sdist.
         run: |
           ls dist
           (cd dist && sha256sum *.whl *.tar.gz) > SHA256SUMS
           cat SHA256SUMS
-          test "$(ls dist | wc -l)" -eq 8
+          test "$(ls dist | wc -l)" -eq 6
       # The release and its notes are written by hand when it is published; this only adds
       # the artifacts. It never creates a release or generates notes. It is safe to rerun:
       # missing assets are uploaded, byte-identical ones are kept, and an existing asset with
@@ -77,29 +84,90 @@ jobs:
       # uploaded. Nothing is ever replaced.
       - name: Attach the artifacts to the published release
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: python scripts/release_assets.py attach "$RELEASE_TAG" dist SHA256SUMS
+        run: '"${{ steps.py.outputs.python-path }}" scripts/release_assets.py attach "$RELEASE_TAG" dist SHA256SUMS'
       # PyPI steps run only when the repository variable PUBLISH_PYPI is true. Files already on
-      # PyPI for this version must be byte-identical to this build; skip-existing then lets a
+      # PyPI for this version must be byte-identical to this build; --skip-existing then lets a
       # rerun finish an interrupted upload without uploading anything twice.
       - name: Files already on PyPI match this build
         if: ${{ vars.PUBLISH_PYPI == 'true' }}
-        run: python scripts/release_assets.py pypi-check dist SHA256SUMS
-      # With PYPI_API_TOKEN unset, the action uses the PyPI trusted publisher for this workflow
-      # and the pypi environment.
+        run: '"${{ steps.py.outputs.python-path }}" scripts/release_assets.py pypi-check dist SHA256SUMS'
       - name: Publish to PyPI
         if: ${{ vars.PUBLISH_PYPI == 'true' }}
-        uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: dist/
-          skip-existing: true
-          password: ${{ secrets.PYPI_API_TOKEN }}
-      # Checks exactly the distributions in SHA256SUMS: with Trusted Publishing the action has
-      # left a .publish.attestation file next to each one in dist/, which PyPI does not list.
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          py="${{ steps.py.outputs.python-path }}"
+          "$py" -m pip install --disable-pip-version-check twine==7.0.0
+          "$py" -m twine check --strict dist/*
+          "$py" -m twine upload --non-interactive --skip-existing dist/*
       - name: Every distribution is on PyPI with this build's bytes
         if: ${{ vars.PUBLISH_PYPI == 'true' }}
-        run: python scripts/release_assets.py pypi-check dist SHA256SUMS --require-all
+        run: '"${{ steps.py.outputs.python-path }}" scripts/release_assets.py pypi-check dist SHA256SUMS --require-all'
 
-  # crates.io publishing stays off: every crate has publish = false, and PUBLISH_CRATES is unused.
+  # crates.io: opt-in with the repository variable PUBLISH_CRATES and the `crates-io`
+  # environment's CARGO_REGISTRY_TOKEN. Dependencies first: the two patched reader forks
+  # (renamed so crates.io users get the patches), then the core and the gridded-import
+  # crate. The -py and -wasm crates are not published. A version already on crates.io
+  # cannot be replaced; a rerun skips crates whose version is already there.
+  crates:
+    name: Publish the crates to crates.io
+    needs: [publish]
+    if: ${{ vars.PUBLISH_CRATES == 'true' }}
+    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
+    timeout-minutes: 90
+    environment: crates-io
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        id: py
+        with:
+          python-version: '3.13'
+      - run: '"${{ steps.py.outputs.python-path }}" scripts/check_release_tag.py'
+      - uses: dtolnay/rust-toolchain@1.99.1
+      - name: Cargo on PATH
+        run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"
+      - name: cargo publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -euo pipefail
+          published() {
+            curl -fsS -A "clb-engine-release" "https://crates.io/api/v1/crates/$1/$2" > /dev/null 2>&1
+          }
+          for manifest in vendor/hdf5-reader/Cargo.toml vendor/netcdf-reader/Cargo.toml \
+                          crates/dss-core/Cargo.toml crates/dss-vortex/Cargo.toml; do
+            meta=$(cargo metadata --no-deps --format-version 1 --manifest-path "$manifest")
+            read -r name version < <("${{ steps.py.outputs.python-path }}" -c 'import json,sys; m=json.load(sys.stdin); p=[p for p in m["packages"] if p["manifest_path"].replace("\\","/").endswith(sys.argv[1])][0]; print(p["name"], p["version"])' "$manifest" <<< "$meta")
+            if published "$name" "$version"; then echo "$name $version is already on crates.io"; continue; fi
+            case "$manifest" in vendor/*) locked=() ;; *) locked=(--locked) ;; esac
+            echo "=== Publishing $name $version ==="
+            attempt=1
+            while true; do
+              if out=$(cargo publish "${locked[@]}" --manifest-path "$manifest" 2>&1); then
+                echo "$out"
+                break
+              fi
+              echo "$out"
+              if printf '%s' "$out" | grep -qi "already exists on crates.io\|already uploaded"; then
+                echo "$name $version already published; continuing"
+                break
+              fi
+              if printf '%s' "$out" | grep -qi "429\|too many\|try again after"; then
+                echo "Rate-limited by crates.io on $name (attempt $attempt); sleeping 90s..."
+                sleep 90
+              elif printf '%s' "$out" | grep -qi "no matching package named\|failed to select a version"; then
+                echo "Waiting 20s for crates.io index propagation for $name (attempt $attempt)..."
+                sleep 20
+              else
+                exit 1
+              fi
+              attempt=$((attempt + 1))
+              if [ "$attempt" -gt 30 ]; then
+                echo "Too many retries publishing $name"
+                exit 1
+              fi
+            done
+          done

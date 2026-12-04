@@ -22,7 +22,6 @@ crate foldhash 0.2.0 | Zlib | 1d4c38d56650
 crate hashbrown 0.16.1 | MIT OR Apache-2.0 | 143368af9701, ff8f68cb076c
 crate hayro-jpeg2000 0.4.1 | Apache-2.0 OR MIT | bb28c48e3e07, c945f59ea69b
 crate hdf5-core 0.12.1 | MIT OR Apache-2.0 | 56a24963c525 (crate ships no licence file; authors: not stated)
-crate hdf5-reader 0.12.1 | MIT OR Apache-2.0 | ccc3098cda80, 24a4eeee33af
 crate heck 0.5.0 | MIT OR Apache-2.0 | 143368af9701, 7b63ecd5f190
 crate indoc 2.0.8 | MIT OR Apache-2.0 | b30df9a48463, 23f18e03dc49
 crate libc 0.2.191 | MIT OR Apache-2.0 | b30df9a48463, 123a331b5dbf
@@ -38,7 +37,6 @@ crate miniz_oxide 0.9.1 | MIT OR Zlib OR Apache-2.0 | 4108245a1f2d, bb28c48e3e07
 crate ndarray 0.16.1 | MIT OR Apache-2.0 | 143368af9701, 1fd6747d2c8e
 crate ndarray 0.17.2 | MIT OR Apache-2.0 | 143368af9701, 1fd6747d2c8e
 crate netcdf-core 0.12.1 | MIT OR Apache-2.0 | 56a24963c525 (crate ships no licence file; authors: not stated)
-crate netcdf-reader 0.12.1 | MIT OR Apache-2.0 | ccc3098cda80, 24a4eeee33af
 crate nix 0.31.3 | MIT | 66e3ee1fa7f9
 crate num-complex 0.4.6 | MIT OR Apache-2.0 | 143368af9701, 6485b8ed310d
 crate num-conv 0.2.2 | MIT OR Apache-2.0 | bb28c48e3e07, e2e245f2b566
@@ -57,6 +55,8 @@ crate pyo3-ffi 0.24.2 | MIT OR Apache-2.0 | 32c76dbe0e73, afcbe3b2e6b3
 crate pyo3-macros 0.24.2 | MIT OR Apache-2.0 | 32c76dbe0e73, afcbe3b2e6b3
 crate pyo3-macros-backend 0.24.2 | MIT OR Apache-2.0 | 32c76dbe0e73, afcbe3b2e6b3
 crate quote 1.0.47 | MIT OR Apache-2.0 | b30df9a48463, 23f18e03dc49
+crate ras-commander-fast-dss-hdf5-reader 0.12.1 | MIT OR Apache-2.0 | ccc3098cda80, 24a4eeee33af
+crate ras-commander-fast-dss-netcdf-reader 0.12.1 | MIT OR Apache-2.0 | ccc3098cda80, 24a4eeee33af
 crate rawpointer 0.2.1 | MIT/Apache-2.0 | 143368af9701, 7576269ea71f
 crate rayon 1.12.0 | MIT OR Apache-2.0 | 143368af9701, 0621878e61f0
 crate rayon-core 1.13.0 | MIT OR Apache-2.0 | 143368af9701, 0621878e61f0
