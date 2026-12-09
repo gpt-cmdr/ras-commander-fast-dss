@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **`set_write_clock(when)` and the `write_clock(when)` context manager** fix the write-time
+  stamps of every native writer of the process (DSS7 last-write times, DSS6 write date and
+  time). Two identical writes into new files are then byte-identical on DSS7 and DSS6. Without
+  them, two identical DSS7 `write_batch` exports differ in their last-write stamps (14 bytes of a
+  128,176-byte file in the ras-commander measurement); DSS6 stamps whole seconds, so DSS6
+  exports matched only when made within the same second. `when` is `None` (the
+  system clock, the default), milliseconds since 1970 UTC, or a time (naive times are UTC; whole
+  milliseconds only). The clock is process-wide. This makes public the hook the test suite
+  already used (`_native._set_write_clock`); no engine change. `FEATURES` gains `write_clock`.
+- **`mode="replace"` for regular-interval series** on `write_timeseries`, `DssFile.write_timeseries`,
+  `write_batch` and `DssFile.write_batch` (batch level: the default for every regular series
+  record that does not set its own `mode`). Every block the series touches is written as if
+  the file did not hold it: positions outside the new series are missing, and the stored
+  values, quality, width and metadata of the block are neither read nor kept. A shorter re-run
+  therefore leaves none of the earlier run's values in the blocks it writes. Blocks the series
+  does not touch are left unchanged; nothing is deleted. The checks on the stored record still
+  apply. DSS6 and DSS7. `"merge"` stays the default and is unchanged. Irregular series,
+  patterns, notes and multi-word quality refuse `mode="replace"` with `ValueError`.
+  `STORE_MODES` lists the names. `FEATURES` gains `write_ts_replace_mode`.
+  - Rust: `dss7::write::RtsInput` gains `pub replace: bool` (`false` from `RtsInput::new`), used
+    by `write_rts[_to]`, `write_rts6[_to]` and the batch writers. Code that builds `RtsInput` with
+    a struct literal must add the field; code that uses `RtsInput::new` is unaffected.
+
 ## 0.2.0
 
 ### Changed

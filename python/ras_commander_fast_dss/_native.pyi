@@ -139,8 +139,10 @@ def write_rts(
     allow_undetectable_readers: bool = True,
     sync: Union[bool, str] = "end",
     handle: Optional[NativeFile] = None,
+    replace: bool = False,
 ) -> Dict[str, Any]: ...
 def rts_value_times(pathname: str, start: int, n: int, first_valid: int = 0) -> Any: ...
+def _set_write_clock(ms: Optional[int] = None) -> None: ...
 
 # P21: DSS7 irregular time-series writer.
 def write_its(
@@ -174,6 +176,7 @@ def write_rts6(
     allow_undetectable_readers: bool = True,
     sync: Union[bool, str] = "end",
     handle: Optional[NativeFile] = None,
+    replace: bool = False,
 ) -> Dict[str, Any]: ...
 def rts6_value_times(pathname: str, start: int, n: int, first_valid: int = 0) -> Any: ...
 def write_rts_variants(
