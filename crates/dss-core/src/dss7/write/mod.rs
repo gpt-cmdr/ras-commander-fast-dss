@@ -216,6 +216,17 @@ pub struct RtsInput<'a> {
     pub time_zone: Option<&'a [u8]>,
     /// Decimal places (`INT_HEAD_precision`); −1 = unset.
     pub precision: i32,
+    /// Block replacement. `false` (the default of [`RtsInput::new`]) merges, as heclib
+    /// stores regular data: the new values replace the stored ones at their positions and
+    /// every other stored value of the block is kept, so a shorter rewrite leaves the
+    /// earlier write's values after its end inside the block.
+    ///
+    /// `true`: every block the series touches is written as if the file did not hold it.
+    /// Positions outside the series are missing; the stored values, quality, width and
+    /// metadata of the block are not read or kept. Blocks the series does not touch are
+    /// left as they are (no record is deleted). The checks on the stored record (record
+    /// type, aliases, notes, profile depths) still apply. DSS6 and DSS7.
+    pub replace: bool,
 }
 
 impl<'a> RtsInput<'a> {
@@ -235,6 +246,7 @@ impl<'a> RtsInput<'a> {
             data_type,
             time_zone: None,
             precision: -1,
+            replace: false,
         }
     }
 }

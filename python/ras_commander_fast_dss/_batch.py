@@ -13,10 +13,10 @@ from __future__ import annotations
 import os
 import warnings
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Tuple, Union
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple, Union
 
 from . import _native
-from ._write import _COLLECT, _held, _sync_mode
+from ._write import _COLLECT, _held, _is_irregular, _is_pattern, _store_mode, _sync_mode
 
 PathLike = Union[str, "os.PathLike[str]"]
 
@@ -27,17 +27,22 @@ BATCH_KINDS = ("timeseries", "paired_data")
 _BATCH_LEVEL = ("version", "sync", "allow_undetectable_readers")
 
 
+def _replace_flag(kwargs: dict) -> Tuple[bool]:
+    """The batch item's replace element (``mode="replace"`` of a regular series)."""
+    return (bool(kwargs.get("replace", False)),)
+
+
 def _item(name: str, args: tuple, kwargs: dict) -> Tuple[Any, ...]:
     """The native batch item of one captured single-record call (``_native.<name>``)."""
     if name == "write_rts":
         # (path, pathname, start, values, units, data_type, quality, time_zone, precision,
-        #  allow_undetectable_readers)
-        return ("rts",) + tuple(args[1:9])
+        #  allow_undetectable_readers), then the replace flag
+        return ("rts",) + tuple(args[1:9]) + _replace_flag(kwargs)
     if name == "write_its":
         # (..., precision, time_granularity, allow_undetectable_readers)
         return ("its",) + tuple(args[1:10])
     if name == "write_rts6":
-        return ("rts6",) + tuple(args[1:9])
+        return ("rts6",) + tuple(args[1:9]) + _replace_flag(kwargs)
     if name == "write_its6":
         # (path, pathname, times, values, units, data_type, quality, mode, allow)
         return ("its6",) + tuple(args[1:8])
@@ -60,6 +65,7 @@ def write_batch(
     version: int = 7,
     sync: Union[bool, str] = "end",
     allow_undetectable_readers: bool = True,
+    mode: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Store many time-series and paired-data records in an existing DSS file in one call.
 
@@ -77,6 +83,14 @@ def write_batch(
         are refused (write them with :func:`write_timeseries`).
     version, sync, allow_undetectable_readers:
         As for :func:`write_timeseries`, for the whole batch. Records must not set them.
+    mode:
+        ``None`` (the default) leaves each record's own ``mode`` (default ``"merge"``).
+        ``"merge"`` or ``"replace"`` is the ``mode`` of :func:`write_timeseries` for every
+        regular-interval series record that does not set its own ``"mode"``; irregular
+        series, patterns and paired-data records are not affected. With
+        ``mode="replace"`` every block a series touches is written as if the file did not
+        hold it, so a shorter re-run leaves no values of an earlier run in those blocks
+        (see :func:`write_timeseries` for what is and is not replaced).
 
     Returns
     -------
@@ -108,6 +122,8 @@ def write_batch(
     sync = _sync_mode(sync)
     if version not in (6, 7):
         raise ValueError(f"version must be 6 or 7, not {version!r}")
+    if mode is not None:
+        _store_mode(mode)  # validate before any record
     from ._write import write_timeseries
     from ._write_pd import write_paired_data
 
@@ -128,6 +144,16 @@ def write_batch(
             kwargs.update(
                 version=version, sync=sync, allow_undetectable_readers=allow_undetectable_readers
             )
+            pathname = kwargs.get("pathname")
+            if (
+                mode is not None
+                and kind == "timeseries"
+                and "mode" not in kwargs
+                and isinstance(pathname, str)
+                and not _is_irregular(pathname)
+                and not _is_pattern(pathname)
+            ):
+                kwargs["mode"] = mode
             captured: List[Tuple[str, tuple, dict]] = []
             token = _COLLECT.set(lambda name, a, kw: captured.append((name, a, kw)))
             try:

@@ -91,6 +91,27 @@ and is not guaranteed, and the known limitations.
   and with the default `sync="end"` one flush after the last record. Each record is written
   by the same transaction as its own `write_timeseries` / `write_paired_data` call, so a
   process killed during a batch is recovered as for separate calls.
+- `mode=` on `write_timeseries` and `write_batch` chooses how a stored block of a
+  regular-interval series is updated. `"merge"` (the default) keeps heclib's behaviour: the
+  new values replace the stored ones at their positions and the other stored values of the
+  block stay, so a shorter re-run leaves the earlier run's tail in its last block.
+  `"replace"` writes every block the series touches as if the file did not hold it, so the
+  block reads back exactly as the same write into a new file. Blocks the series does not
+  touch are left as they are; nothing is deleted.
+
+  ```python
+  dss.write_batch(path, records, mode="replace")
+  ```
+- `set_write_clock(when)` and the `write_clock(when)` context manager fix the write-time
+  stamps (DSS7 last-write times, DSS6 write date and time) of every native writer of the
+  process. Two identical writes into new files are then byte-identical, on DSS7 as on DSS6.
+  The clock is process-wide; `None` returns to the system clock.
+
+  ```python
+  with dss.write_clock("2024-01-01T00:00:00"):
+      dss.create(path)
+      dss.write_batch(path, records)
+  ```
 - `create` and `repair` build a new file under a unique temporary name beside the
   destination and give it its name by a hard link (or, on glibc Linux, an atomic no-replace
   rename), so a killed process leaves the destination absent or complete. Where neither is
@@ -114,7 +135,8 @@ if not report["complete"]:
 `FEATURES` lists optional capabilities by name, so callers can test for them. Flags added in
 0.1.2: `write_sync_modes`, `gridded_threads_all_cores`, `dssfile_held_handle`,
 `gridded_grib1_stage4`, `gridded_prism_bil`, `gridded_snodas` and
-`write_ts_dss6_irregular_pattern_opt_in`. Added in 0.1.3: `write_batch`. The package version is
+`write_ts_dss6_irregular_pattern_opt_in`. Added in 0.1.3: `write_batch`. Added after 0.2.0:
+`write_clock` and `write_ts_replace_mode`. The package version is
 `ras_commander_fast_dss.__version__`.
 
 `repair` is for DSS7 files only. A DSS6 file is not repaired by a copy: the next native write
