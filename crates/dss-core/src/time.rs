@@ -10,9 +10,20 @@
 pub const DAY: i64 = 86_400;
 
 /// Seconds since 1899-12-31 00:00 for a HEC julian day and seconds past midnight.
-/// `seconds` may be 86400 (24:00 of `julian`).
+/// `seconds` may be 86400 (24:00 of `julian`). Out-of-range results
+/// saturate to `i64::MIN` or `i64::MAX`.
 pub fn hec_seconds(julian: i64, seconds: i64) -> i64 {
-    julian * DAY + seconds
+    wide_hec_seconds(julian, seconds).clamp(i128::from(i64::MIN), i128::from(i64::MAX)) as i64
+}
+
+/// Like [`hec_seconds`], but returns `None` if the result is outside the `i64` range.
+pub fn checked_hec_seconds(julian: i64, seconds: i64) -> Option<i64> {
+    i64::try_from(wide_hec_seconds(julian, seconds)).ok()
+}
+
+fn wide_hec_seconds(julian: i64, seconds: i64) -> i128 {
+    // The seconds offset can bring an out-of-range day back into range.
+    i128::from(julian) * i128::from(DAY) + i128::from(seconds)
 }
 
 /// Split seconds since the HEC epoch into (julian day, seconds of day).
@@ -74,6 +85,32 @@ mod tests {
         assert_eq!(ymd_to_julian(2000, 1, 1), 36_525);
         assert_eq!(julian_to_ymd(ymd_to_julian(2024, 2, 29)), (2024, 2, 29));
         assert_eq!(julian_to_ymd(-1), (1899, 12, 30));
+    }
+
+    #[test]
+    fn hec_seconds_at_i64_boundaries() {
+        let (min_day, min_seconds) = split(i64::MIN, false);
+        let (max_day, max_seconds) = split(i64::MAX, false);
+        for (julian, seconds, expected) in [
+            (min_day, min_seconds, i64::MIN),
+            (max_day, max_seconds, i64::MAX),
+            (1, i64::MIN, i64::MIN + DAY),
+            (-1, i64::MAX, i64::MAX - DAY),
+            (100, DAY, 101 * DAY),
+        ] {
+            assert_eq!(checked_hec_seconds(julian, seconds), Some(expected));
+            assert_eq!(hec_seconds(julian, seconds), expected);
+        }
+
+        for (julian, seconds, limit) in [
+            (min_day, min_seconds - 1, i64::MIN),
+            (max_day, max_seconds + 1, i64::MAX),
+            (i64::MIN, i64::MAX, i64::MIN),
+            (i64::MAX, i64::MIN, i64::MAX),
+        ] {
+            assert_eq!(checked_hec_seconds(julian, seconds), None);
+            assert_eq!(hec_seconds(julian, seconds), limit);
+        }
     }
 
     #[test]

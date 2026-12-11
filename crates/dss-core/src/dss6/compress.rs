@@ -156,10 +156,10 @@ impl CompressionHeader {
         let mut stored = nelms;
         if repeat {
             let bits = h.get(repeat_bits_at..).unwrap_or(&[]);
-            if bits.len() * 8 < nelms {
+            let bit_count = (bits.len() as u64).saturating_mul(8);
+            if bit_count < nelms as u64 {
                 return Err(CompressError::BadHeader(format!(
-                    "repeat bits cover {} values, NELMS {nelms}",
-                    bits.len() * 8
+                    "repeat bits cover {bit_count} values, NELMS {nelms}"
                 )));
             }
             stored = (1..=nelms).filter(|&i| bit(bits, i) == Some(false)).count();
@@ -400,6 +400,23 @@ mod tests {
         let (ch, v) = decode(&h, &data, false).unwrap();
         assert_eq!(ch.stored, 2);
         assert_eq!(v, vec![1.5, 1.5, 1.5, 2.0, 2.0]);
+    }
+
+    #[test]
+    fn repeat_bit_count_boundary() {
+        let mut h = header(1, 32, None, &[]);
+        // The parser counts eight bytes from offset 32, including the E section.
+        h[1] = 64;
+        let parsed = CompressionHeader::parse(&h).unwrap();
+        assert_eq!(parsed.nelms, 64);
+
+        for nelms in [65, i32::MAX] {
+            h[1] = nelms;
+            assert_eq!(
+                CompressionHeader::parse(&h).unwrap_err(),
+                CompressError::BadHeader(format!("repeat bits cover 64 values, NELMS {nelms}"))
+            );
+        }
     }
 
     #[test]

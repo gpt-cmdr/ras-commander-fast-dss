@@ -89,18 +89,22 @@ fn ibit(max_hash: i64) -> i32 {
     }
 }
 
-/// Table hash: XOR of successive `ibit`-bit groups of the upper-cased pathname, modulo
-/// `kmaxHash`. Returns a value in `0..max_hash` for any input this module produces (all
-/// normalized bytes are < 0x80, so `it` is never negative).
+/// Table hash: XOR of successive bit groups of the normalized pathname, modulo
+/// the table size. Returns a value in `0..max_hash` for positive sizes, or zero
+/// for nonpositive sizes.
 pub fn table_hash(pathname: &[u8], max_hash: i64) -> i64 {
-    let max_hash = max_hash.max(1);
+    if max_hash <= 1 {
+        return 0;
+    }
     let mut buf = [0u8; MAX_HASHED_PATH + 8];
     let p = normalized_into(pathname, &mut buf);
     let n = pathname.len().min(MAX_HASHED_PATH) as i64;
     let ibit = i64::from(ibit(max_hash)).max(1);
     let mut nt = ((n * 8 - 1) / ibit) + 1;
     nt = ((nt * ibit - 1) / 8) + 1;
-    let (mut it, mut i2): (i64, i64) = (0, 0);
+    // The shift register can hold a full 63-bit group plus eight buffered bits.
+    let mut i2 = 0u128;
+    let mut it = 0u64;
     let (mut ineed, mut ihave, mut ibyte) = (ibit, 0i64, 0i64);
     loop {
         if ihave > 0 {
@@ -109,10 +113,8 @@ pub fn table_hash(pathname: &[u8], max_hash: i64) -> i64 {
             ineed -= imove;
             ihave -= imove;
             if ineed <= 0 {
-                // C int division truncates toward zero; i2 is never negative here.
-                let itp = i2 / 256;
-                i2 %= 256;
-                it ^= itp;
+                it ^= (i2 >> 8) as u64;
+                i2 &= 0xff;
                 ineed = ibit;
             }
         }
@@ -121,11 +123,11 @@ pub fn table_hash(pathname: &[u8], max_hash: i64) -> i64 {
             if ibyte > nt || n == 0 {
                 break;
             }
-            i2 += i64::from(*p.get((ibyte - 1) as usize).unwrap_or(&0));
+            i2 += u128::from(*p.get((ibyte - 1) as usize).unwrap_or(&0));
             ihave = 8;
         }
     }
-    it % max_hash
+    (it % max_hash as u64) as i64
 }
 
 #[cfg(test)]
@@ -144,6 +146,46 @@ mod tests {
             1
         } else {
             h
+        }
+    }
+
+    // Read the normalized, zero-padded stream one bit at a time.
+    fn table_hash_reference(pathname: &[u8], max_hash: i64) -> i64 {
+        let p = normalized(pathname);
+        let width = (max_hash - 1).ilog2() as usize + 1;
+        let bit_count = (p.len() - 8) * 8;
+        let mut hash = 0i64;
+        for start in (0..bit_count).step_by(width) {
+            let mut group = 0i64;
+            for bit in start..start + width {
+                group = (group << 1) | i64::from((p[bit / 8] >> (7 - bit % 8)) & 1);
+            }
+            hash ^= group;
+        }
+        hash % max_hash
+    }
+
+    #[test]
+    fn table_hash_matches_reference_for_hec_table_sizes() {
+        let paths: [&[u8]; 4] = [b"AAAAAAAA", b"/a/B/c/", b"\x00a\xffz", b"z"];
+        assert_eq!(table_hash(paths[0], 1), 0);
+        for max_hash in 2..=1_000_000 {
+            let path = paths[max_hash as usize % paths.len()];
+            assert_eq!(
+                table_hash(path, max_hash),
+                table_hash_reference(path, max_hash),
+                "table size {max_hash}"
+            );
+        }
+    }
+
+    #[test]
+    fn table_hash_handles_extreme_sizes() {
+        let path = b"AAAAAAAA";
+        assert_eq!(table_hash(path, (1_i64 << 56) + 1), 37_861_143_926_178_433);
+        assert_eq!(table_hash(path, i64::MAX), 6_962_741_635_664_879_776);
+        for max_hash in [1, 0, -1, i64::MIN] {
+            assert_eq!(table_hash(path, max_hash), 0);
         }
     }
 
@@ -179,7 +221,11 @@ mod tests {
             assert_eq!(normalized_into(&p, &mut buf), normalized(&p).as_slice());
             let mh = sizes[case % sizes.len()];
             let t = table_hash(&p, mh);
-            assert!((0..mh).contains(&t));
+            if mh > 1 {
+                assert_eq!(t, table_hash_reference(&p, mh));
+            } else {
+                assert_eq!(t, 0);
+            }
         }
         // A pathname whose hash is 0 before the 0 -> 1 rule.
         assert_eq!(pathname_hash(b""), 1);
