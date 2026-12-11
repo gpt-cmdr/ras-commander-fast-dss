@@ -156,10 +156,10 @@ impl CompressionHeader {
         let mut stored = nelms;
         if repeat {
             let bits = h.get(repeat_bits_at..).unwrap_or(&[]);
-            if bits.len() * 8 < nelms {
+            let bit_count = (bits.len() as u64).saturating_mul(8);
+            if bit_count < nelms as u64 {
                 return Err(CompressError::BadHeader(format!(
-                    "repeat bits cover {} values, NELMS {nelms}",
-                    bits.len() * 8
+                    "repeat bits cover {bit_count} values, NELMS {nelms}"
                 )));
             }
             stored = (1..=nelms).filter(|&i| bit(bits, i) == Some(false)).count();
@@ -263,10 +263,10 @@ pub fn decode(
     // Step 2 of dss6.md §8: unpack NR2 stored values.
     let stored: Vec<f32> = if ch.delta {
         let size = ch.delta_size;
-        let need = n * size;
-        if bytes.len() < need {
+        let need_u64 = (n as u64).saturating_mul(size as u64);
+        if (bytes.len() as u64) < need_u64 {
             return Err(CompressError::Truncated {
-                needed_bytes: need,
+                needed_bytes: usize::try_from(need_u64).unwrap_or(usize::MAX),
                 have_bytes: bytes.len(),
             });
         }
@@ -287,10 +287,10 @@ pub fn decode(
             })
             .collect()
     } else if ch.sig_digits {
-        let need = n * 2;
-        if bytes.len() < need {
+        let need_u64 = (n as u64).saturating_mul(2);
+        if (bytes.len() as u64) < need_u64 {
             return Err(CompressError::Truncated {
-                needed_bytes: need,
+                needed_bytes: usize::try_from(need_u64).unwrap_or(usize::MAX),
                 have_bytes: bytes.len(),
             });
         }
@@ -306,8 +306,8 @@ pub fn decode(
         // Repeat only: NR2 raw REAL*4 words.
         if data.len() < n {
             return Err(CompressError::Truncated {
-                needed_bytes: n * 4,
-                have_bytes: data.len() * 4,
+                needed_bytes: n.saturating_mul(4),
+                have_bytes: data.len().saturating_mul(4),
             });
         }
         data[..n]
@@ -403,6 +403,23 @@ mod tests {
     }
 
     #[test]
+    fn repeat_bit_count_boundary() {
+        let mut h = header(1, 32, None, &[]);
+        // The parser counts eight bytes from offset 32, including the E section.
+        h[1] = 64;
+        let parsed = CompressionHeader::parse(&h).unwrap();
+        assert_eq!(parsed.nelms, 64);
+
+        for nelms in [65, i32::MAX] {
+            h[1] = nelms;
+            assert_eq!(
+                CompressionHeader::parse(&h).unwrap_err(),
+                CompressError::BadHeader(format!("repeat bits cover 64 values, NELMS {nelms}"))
+            );
+        }
+    }
+
+    #[test]
     fn delta_and_missing() {
         let h = header(2, 3, Some((1, -1, 10.0)), &[]);
         let data = [i32::from_le_bytes([0, 5, 255, 0])];
@@ -471,5 +488,21 @@ mod tests {
         assert!(decode(&h, &[0; 20], false).is_err());
         h[1] = i32::from_le_bytes([0, 0, 0, 0x80]); // NELMS negative
         assert!(decode(&h, &[0; 20], false).is_err());
+    }
+
+    #[test]
+    fn decode_large_nelms_returns_truncated_without_wrapping() {
+        for nelms in [1_i32 << 30, i32::MAX] {
+            let h_delta = header(2, nelms, Some((4, 0, 0.0)), &[]);
+            assert!(matches!(
+                decode(&h_delta, &[], false),
+                Err(CompressError::Truncated { have_bytes: 0, .. })
+            ));
+            let h_sig = header(4, nelms, None, &[]);
+            assert!(matches!(
+                decode(&h_sig, &[], true),
+                Err(CompressError::Truncated { have_bytes: 0, .. })
+            ));
+        }
     }
 }

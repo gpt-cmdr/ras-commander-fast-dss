@@ -67,7 +67,8 @@ pub struct FileSignature {
     pub byte_order: ByteOrder,
     pub number_records: i64,
     /// Header size word. DSS7: word address of the end-of-file flag (−97532).
-    /// DSS6 (`KFSIZE`): next free 1-based word address, holding the flag −9630.
+    /// DSS6 (`KFSIZE`): next free 1-based word address, holding the flag −9630,
+    /// or −1357 while write-locked.
     pub eof_address: i64,
     pub dead_words: i64,
     /// DSS7 only.
@@ -79,23 +80,32 @@ impl FileSignature {
     ///
     /// DSS7: `(eof_address + 1) * 8`. DSS6: `ceil(KFSIZE / 127) * 512`; files from
     /// early writers may end with a 508-byte record, so see [`Self::min_file_bytes`].
+    /// A nonpositive EOF address (including the DSS6 write lock) gives zero.
+    /// Sizes above `i64::MAX` saturate to `i64::MAX`.
     pub fn file_size_bytes(&self) -> i64 {
-        match self.version {
-            DssVersion::V7 => (self.eof_address + 1) * 8,
-            DssVersion::V6 => {
-                let records = (self.eof_address + V6_WORDS_PER_RECORD - 1) / V6_WORDS_PER_RECORD;
-                records * V6_RECORD_BYTES
-            }
-        }
+        self.size_bytes_with_omitted_v6_padding(0)
     }
 
-    /// Smallest physical size consistent with the header; a smaller file is truncated.
+    /// Smallest physical size implied by the header, allowing for DSS6 writers
+    /// that omit the final four pad bytes (such as 6-JE `hrap.dss`).
+    /// A nonpositive EOF address gives zero, and oversized bounds saturate to `i64::MAX`.
     pub fn min_file_bytes(&self) -> i64 {
-        match self.version {
-            DssVersion::V7 => self.file_size_bytes(),
-            // The final physical record can omit its 4 pad bytes (6-JE `hrap.dss`).
-            DssVersion::V6 => self.file_size_bytes() - 4,
+        self.size_bytes_with_omitted_v6_padding(4)
+    }
+
+    fn size_bytes_with_omitted_v6_padding(&self, omitted_padding: u64) -> i64 {
+        if self.eof_address <= 0 {
+            return 0;
         }
+        let words = self.eof_address as u64;
+        let bytes = match self.version {
+            DssVersion::V7 => (words + 1).saturating_mul(8),
+            DssVersion::V6 => {
+                let records = words.div_ceil(V6_WORDS_PER_RECORD as u64);
+                records.saturating_mul(V6_RECORD_BYTES as u64) - omitted_padding
+            }
+        };
+        i64::try_from(bytes).unwrap_or(i64::MAX)
     }
 
     /// Classify a file from its leading bytes.
@@ -219,6 +229,31 @@ mod tests {
         assert_eq!(sig.file_size_bytes(), 512);
         let sig = FileSignature::from_bytes(&v6_header(1, 56008)).unwrap();
         assert_eq!(sig.file_size_bytes(), 442 * 512);
+    }
+
+    #[test]
+    fn bounds_for_extreme_eof_addresses() {
+        let mut sig = FileSignature::from_bytes(&v6_header(0, -1357)).unwrap();
+        assert_eq!(sig.eof_address, -1357);
+        assert_eq!((sig.file_size_bytes(), sig.min_file_bytes()), (0, 0));
+
+        for version in [DssVersion::V6, DssVersion::V7] {
+            sig.version = version;
+            for (eof_address, expected) in [
+                (i64::MIN, (0, 0)),
+                (0, (0, 0)),
+                (i64::MAX, (i64::MAX, i64::MAX)),
+            ] {
+                sig.eof_address = eof_address;
+                assert_eq!((sig.file_size_bytes(), sig.min_file_bytes()), expected);
+            }
+        }
+
+        sig.version = DssVersion::V6;
+        // The padded size is i64::MAX + 1, but the unpadded size still fits.
+        sig.eof_address = (i64::MAX / V6_RECORD_BYTES + 1) * V6_WORDS_PER_RECORD;
+        assert_eq!(sig.file_size_bytes(), i64::MAX);
+        assert_eq!(sig.min_file_bytes(), i64::MAX - 3);
     }
 
     #[test]

@@ -283,15 +283,16 @@ def test_errors(tmp_path):
         dss.lock_status(bad)
 
 
-def test_locked_error_attributes():
+def test_locked_error_attributes(tmp_path):
     e = DssLockedError("plain")
     assert str(e) == "plain" and e.reasons == () and e.holder_pids == () and e.path is None
     assert isinstance(e, dss.DssError) and isinstance(e, RuntimeError)
     st = {"reasons": ["primary_write", "read_array"], "holder_pids": [42]}
-    e = DssLockedError.from_lock_status(st, "C:/x.dss")
-    assert str(e) == "DSS file is in use by HEC software (primary_write, read_array): C:/x.dss"
+    path = (tmp_path / "x.dss").as_posix()
+    e = DssLockedError.from_lock_status(st, path)
+    assert str(e) == f"DSS file is in use by HEC software (primary_write, read_array): {path}"
     assert e.reasons == ("primary_write", "read_array") and e.holder_pids == (42,)
-    assert e.path == "C:/x.dss"
+    assert e.path == path
     with pytest.raises(DssLockedError) as ei:
         raise DssLockedError("w", reasons=["exclusive"])
     assert ei.value.reasons == ("exclusive",)
