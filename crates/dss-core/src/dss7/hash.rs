@@ -25,8 +25,8 @@ fn hash_byte(b: u8) -> u8 {
 }
 
 /// The normalized path plus the 8 zero bytes `zhash()` appends (the table hash may read
-/// up to 3 of them), written into a caller buffer so a catalog walk does not allocate
-/// per entry.
+/// up to all 8 of them for wide `max_hash`), written into a caller buffer so a catalog
+/// walk does not allocate per entry.
 fn normalized_into<'a>(pathname: &[u8], buf: &'a mut [u8; MAX_HASHED_PATH + 8]) -> &'a [u8] {
     let n = pathname.len().min(MAX_HASHED_PATH);
     for (d, &b) in buf.iter_mut().zip(&pathname[..n]) {
@@ -41,7 +41,7 @@ fn normalized_into<'a>(pathname: &[u8], buf: &'a mut [u8; MAX_HASHED_PATH + 8]) 
 fn normalized(pathname: &[u8]) -> Vec<u8> {
     let n = pathname.len().min(MAX_HASHED_PATH);
     let mut p: Vec<u8> = pathname[..n].iter().map(|&b| hash_byte(b)).collect();
-    // zhash() zeroes the 8 bytes after the path; the table hash may read up to 3 of them.
+    // zhash() zeroes the 8 bytes after the path; the table hash may read up to all 8 of them.
     p.extend_from_slice(&[0u8; 8]);
     p
 }
