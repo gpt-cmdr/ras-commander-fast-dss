@@ -567,6 +567,7 @@ def write_timeseries(
         raise TypeError(f"pathname must be str, not {type(pathname).__name__}")
     sync = _sync_mode(sync)
     replace = _store_mode(mode)
+    quality = _normalize_single_word_quality(quality)
     if replace and (
         _is_pattern(pathname)
         or _is_irregular(pathname)
@@ -750,6 +751,16 @@ def _is_pattern(pathname: str) -> bool:
     """True when the D part names a pattern record (``TS-...``, any case)."""
     parts = pathname.split("/")
     return len(parts) == 8 and parts[4].upper().startswith("TS-")
+
+
+def _normalize_single_word_quality(quality: Any) -> Any:
+    """Normalize a 2-D ``(n, 1)`` quality array to 1-D (single quality word per value)."""
+    if quality is None:
+        return None
+    qa = np.asarray(quality)
+    if qa.ndim == 2 and qa.shape[1] == 1:
+        return qa.reshape(-1)
+    return quality
 
 
 def _is_quality_words(quality: Any) -> bool:

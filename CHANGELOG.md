@@ -17,7 +17,8 @@
   `write_batch` and `DssFile.write_batch` (batch level: the default for every regular series
   record that does not set its own `mode`). Every block the series touches is written as if
   the file did not hold it: positions outside the new series are missing, and the stored
-  values, quality, width and metadata of the block are neither read nor kept. A shorter re-run
+  values, quality, width and metadata of the block are neither read nor kept (except an
+  existing DSS6 block's stored user header, which DSS6 rewrites still preserve). A shorter re-run
   therefore leaves none of the earlier run's values in the blocks it writes. Blocks the series
   does not touch are left unchanged; nothing is deleted. The checks on the stored record still
   apply. DSS6 and DSS7. `"merge"` stays the default and is unchanged. Irregular series,

@@ -56,13 +56,13 @@ def _to_ms(when: Any) -> Optional[int]:
         # A naive time is UTC; an aware one is converted to UTC.
         if ts.tzinfo is not None:
             ts = ts.tz_convert("UTC").tz_localize(None)
-        ns = int(ts.value)  # nanoseconds since 1970 UTC
-        if ns % 1_000_000:
+        if ts.nanosecond != 0 or ts.microsecond % 1000 != 0:
             raise ValueError(
                 f"the write clock must be a whole number of milliseconds; {when!r} is not "
                 "(nothing is rounded)"
             )
-        ms = ns // 1_000_000
+        ts_ms = ts.as_unit("ms") if hasattr(ts, "as_unit") else ts
+        ms = int(ts_ms.asm8.astype("datetime64[ms]").astype(np.int64))
     if not (_I64_MIN < ms <= _I64_MAX):
         raise ValueError(f"write clock {ms} ms is out of range")
     return ms

@@ -96,7 +96,8 @@ and is not guaranteed, and the known limitations.
   new values replace the stored ones at their positions and the other stored values of the
   block stay, so a shorter re-run leaves the earlier run's tail in its last block.
   `"replace"` writes every block the series touches as if the file did not hold it, so the
-  block reads back exactly as the same write into a new file. Blocks the series does not
+  block reads back as the same write into a new file (on DSS6, any pre-existing stored user
+  header on a rewritten block is still preserved). Blocks the series does not
   touch are left as they are; nothing is deleted.
 
   ```python

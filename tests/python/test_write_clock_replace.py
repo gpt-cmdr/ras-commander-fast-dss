@@ -104,7 +104,10 @@ def test_set_write_clock_returns_previous_and_accepts_times():
     assert dss.set_write_clock(aware) == CLOCK
     assert dss.set_write_clock("2023-11-14T22:13:20Z") == CLOCK
     assert dss.set_write_clock(np.datetime64("2023-11-14T22:13:20.000")) == CLOCK
-    assert dss.set_write_clock(None) == CLOCK
+    # Outside int64 nanosecond range (year 3000): must not overflow via .value.
+    y3000_ms = 32_503_680_000_000
+    assert dss.set_write_clock(pd.Timestamp(y3000_ms, unit="ms")) == CLOCK
+    assert dss.set_write_clock(None) == y3000_ms
     assert dss.set_write_clock(None) is None
 
 
@@ -124,6 +127,7 @@ def test_write_clock_context_restores_previous():
         (True, TypeError),
         (object(), TypeError),
         ("2024-01-01T00:00:00.0005", ValueError),  # not whole milliseconds
+        (pd.Timestamp("2024-01-01T00:00:00.000000001"), ValueError),  # sub-ms nanoseconds
         (pd.NaT, ValueError),
         (-(2**63), ValueError),
     ],
@@ -298,4 +302,35 @@ def test_replace_refusals_leave_file_unchanged(tmp_path, version):
                                  values=np.array([1.0]), times=["02JAN2021 01:00"],
                                  mode="replace", units="FT", data_type="INST-VAL")],
                         version=version)
+    with pytest.raises(ValueError, match='mode="replace" applies to regular-interval'):
+        dss.write_timeseries(f, PATH, SHORT, start=START, version=version, mode="replace",
+                             quality=np.ones((len(SHORT), 2), dtype=np.int32), **TS)
     assert f.read_bytes() == before
+
+
+@pytest.mark.parametrize("version", [7, 6])
+def test_replace_and_merge_accept_width1_2d_quality(tmp_path, version):
+    q1d = (np.arange(len(SHORT), dtype=np.int32) % 7) + 1
+    q2d = q1d.reshape(-1, 1)
+    # Replace mode: (n, 1) matches 1-D (n,) and leaves no earlier tail.
+    f_1d = new_file(tmp_path, f"q1d_v{version}.dss", version)
+    f_2d = new_file(tmp_path, f"q2d_v{version}.dss", version)
+    for f, q in ((f_1d, q1d), (f_2d, q2d)):
+        dss.write_timeseries(f, PATH, LONG, start=START, version=version, **TS)
+        dss.write_timeseries(f, PATH, SHORT, start=START, version=version, mode="replace",
+                             quality=q, **TS)
+    d1 = dss.read_timeseries(f_1d, PATH, include_quality=True)
+    d2 = dss.read_timeseries(f_2d, PATH, include_quality=True)
+    np.testing.assert_array_equal(d2["value"].to_numpy(), SHORT)
+    np.testing.assert_array_equal(d2["quality"].to_numpy(), q1d)
+    np.testing.assert_array_equal(d1["value"].to_numpy(), d2["value"].to_numpy())
+    np.testing.assert_array_equal(d1["quality"].to_numpy(), d2["quality"].to_numpy())
+    # Merge mode: (n, 1) produces the same stored result as 1-D (n,).
+    m_1d = new_file(tmp_path, f"m1d_v{version}.dss", version)
+    m_2d = new_file(tmp_path, f"m2d_v{version}.dss", version)
+    dss.write_timeseries(m_1d, PATH, SHORT, start=START, version=version, quality=q1d, **TS)
+    dss.write_timeseries(m_2d, PATH, SHORT, start=START, version=version, quality=q2d, **TS)
+    dm1 = dss.read_timeseries(m_1d, PATH, include_quality=True)
+    dm2 = dss.read_timeseries(m_2d, PATH, include_quality=True)
+    np.testing.assert_array_equal(dm1["value"].to_numpy(), dm2["value"].to_numpy())
+    np.testing.assert_array_equal(dm1["quality"].to_numpy(), dm2["quality"].to_numpy())
