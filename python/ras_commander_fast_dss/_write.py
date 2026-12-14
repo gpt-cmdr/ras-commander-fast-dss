@@ -394,8 +394,10 @@ def write_timeseries(
     units, data_type:
         HEC units and type (``INST-VAL``, ``PER-AVER``, ``PER-CUM``, ``INST-CUM``).
     quality:
-        Optional integer quality flag per value. A 2-D array of shape ``(n, k)`` stores
-        ``k`` quality words per value (DSS7 only).
+        Optional integer quality flag per value: a 1-D array of shape ``(n,)`` or a
+        width-1 2-D array of shape ``(n, 1)`` stores one quality word per value (DSS6
+        and DSS7). A 2-D array of shape ``(n, k)`` with ``k > 1`` stores ``k`` quality
+        words per value (DSS7 only).
     notes:
         DSS7 only (DSS6 has no notes). One string per value (``""`` for no note,
         Latin-1, no NUL) stores character notes; an integer array of shape ``(n, k)``

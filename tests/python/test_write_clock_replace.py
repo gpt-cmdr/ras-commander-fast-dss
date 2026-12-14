@@ -125,8 +125,12 @@ def test_write_clock_context_restores_previous():
     "bad, exc",
     [
         (True, TypeError),
+        (0.0005, TypeError),
+        (0.0, TypeError),
+        (np.float64(1.0), TypeError),
         (object(), TypeError),
         ("2024-01-01T00:00:00.0005", ValueError),  # not whole milliseconds
+        ("2024-01-01T00:00:00.0000000001", ValueError),  # sub-nanosecond fraction
         (pd.Timestamp("2024-01-01T00:00:00.000000001"), ValueError),  # sub-ms nanoseconds
         (pd.NaT, ValueError),
         (-(2**63), ValueError),
@@ -334,3 +338,49 @@ def test_replace_and_merge_accept_width1_2d_quality(tmp_path, version):
     dm2 = dss.read_timeseries(m_2d, PATH, include_quality=True)
     np.testing.assert_array_equal(dm1["value"].to_numpy(), dm2["value"].to_numpy())
     np.testing.assert_array_equal(dm1["quality"].to_numpy(), dm2["quality"].to_numpy())
+
+
+def test_dss7_replace_refuses_stored_notes_and_multiword_quality_before_mutation(tmp_path):
+    """DSS7 replace must not silently merge into stored notes or multi-word quality blocks."""
+    from ras_commander_fast_dss.exceptions import DssUnsupportedRecordError
+
+    vals3 = np.array([1.0, 2.0, 3.0], dtype=np.float32)
+    vals1 = np.array([9.0], dtype=np.float32)
+
+    # 1) Stored character notes: refused on direct and batch replace (with or without quality).
+    f_cn = new_file(tmp_path, "cnotes.dss", 7)
+    dss.write_timeseries(f_cn, PATH, vals3, start=START, notes=["first", "second", "third"], **TS)
+    before_cn = f_cn.read_bytes()
+    for q in (None, np.array([7], dtype=np.int32), np.array([[7]], dtype=np.int32)):
+        with pytest.raises(DssUnsupportedRecordError, match="notes"):
+            dss.write_timeseries(f_cn, PATH, vals1, start=START, mode="replace", quality=q, **TS)
+        with pytest.raises(DssUnsupportedRecordError, match="notes"):
+            dss.write_batch(f_cn, [dict(kind="timeseries", pathname=PATH, values=vals1, start=START, quality=q, **TS)], mode="replace")
+    assert f_cn.read_bytes() == before_cn
+
+    # 2) Stored integer notes: refused on direct and batch replace (with or without quality).
+    f_in = new_file(tmp_path, "inotes.dss", 7)
+    dss.write_timeseries(f_in, PATH, vals3, start=START, notes=np.array([[10], [20], [30]], dtype=np.int32), **TS)
+    before_in = f_in.read_bytes()
+    for q in (None, np.array([7], dtype=np.int32), np.array([[7]], dtype=np.int32)):
+        with pytest.raises(DssUnsupportedRecordError, match="notes"):
+            dss.write_timeseries(f_in, PATH, vals1, start=START, mode="replace", quality=q, **TS)
+        with pytest.raises(DssUnsupportedRecordError, match="notes"):
+            dss.write_batch(f_in, [dict(kind="timeseries", pathname=PATH, values=vals1, start=START, quality=q, **TS)], mode="replace")
+    assert f_in.read_bytes() == before_in
+
+    # 3) Stored multi-word quality: incoming quality (1-D or (n, 1)) refused; plain no-quality replaces cleanly.
+    f_mq = new_file(tmp_path, "mq.dss", 7)
+    dss.write_timeseries(f_mq, PATH, vals3, start=START, quality=np.array([[1, 2], [3, 4], [5, 6]], dtype=np.int32), **TS)
+    before_mq = f_mq.read_bytes()
+    for q in (np.array([7], dtype=np.int32), np.array([[7]], dtype=np.int32)):
+        with pytest.raises(DssUnsupportedRecordError, match="multi-word quality"):
+            dss.write_timeseries(f_mq, PATH, vals1, start=START, mode="replace", quality=q, **TS)
+        with pytest.raises(DssUnsupportedRecordError, match="multi-word quality"):
+            dss.write_batch(f_mq, [dict(kind="timeseries", pathname=PATH, values=vals1, start=START, quality=q, **TS)], mode="replace")
+    assert f_mq.read_bytes() == before_mq
+    # Plain replace without incoming quality succeeds and leaves zero stale values or quality.
+    dss.write_timeseries(f_mq, PATH, vals1, start=START, mode="replace", **TS)
+    df = dss.read_timeseries(f_mq, PATH, include_quality=True)
+    np.testing.assert_array_equal(df["value"].to_numpy(), vals1)
+    assert "quality" not in df.columns

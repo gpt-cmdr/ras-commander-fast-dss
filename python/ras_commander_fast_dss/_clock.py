@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import contextlib
 import datetime as _dt
+import re
 import threading
 from typing import Any, Iterator, Optional, Union
 
@@ -36,13 +37,21 @@ _lock = threading.Lock()
 _current: Optional[int] = None
 
 
+_SUB_MS_FRAC_RE = re.compile(r"[.,]\d{3}(\d+)")
+
+
 def _to_ms(when: Any) -> Optional[int]:
     if when is None:
         return None
-    if isinstance(when, bool):
+    if isinstance(when, (bool, np.bool_)):
         raise TypeError("the write clock must be None, an int (milliseconds) or a time, not bool")
     if isinstance(when, (int, np.integer)):
         ms = int(when)
+    elif isinstance(when, (float, complex, np.floating, np.complexfloating)):
+        raise TypeError(
+            "the write clock must be None, an int (milliseconds since 1970-01-01 UTC) or "
+            f"a time (datetime, pandas.Timestamp, numpy.datetime64, ISO string), not {when!r}"
+        )
     else:
         try:
             ts = pd.Timestamp(when)
@@ -53,6 +62,13 @@ def _to_ms(when: Any) -> Optional[int]:
             ) from e
         if ts is pd.NaT:
             raise ValueError("the write clock cannot be NaT")
+        if isinstance(when, str):
+            m = _SUB_MS_FRAC_RE.search(when)
+            if m and any(ch != "0" for ch in m.group(1)):
+                raise ValueError(
+                    f"the write clock must be a whole number of milliseconds; {when!r} is not "
+                    "(nothing is rounded)"
+                )
         # A naive time is UTC; an aware one is converted to UTC.
         if ts.tzinfo is not None:
             ts = ts.tz_convert("UTC").tz_localize(None)
