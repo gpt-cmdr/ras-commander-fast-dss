@@ -728,10 +728,14 @@ impl<'a> Engine<'a> {
         }
         let gih = |i: usize| i64::from(old_ih.get(i).copied().unwrap_or(0));
 
+        // Replace mode (`RtsInput::replace`): the stored record has been checked above;
+        // the block is now built as if the file did not hold it, and replaces it.
+        let base: Option<&RecordRef> = if input.replace { None } else { found.as_ref() };
+
         // Stored width: 7-JA writes floats into a double record as doubles (lines
         // 843-875); doubles into a float record make it double (zwriteExisting.c 208-230).
-        let to_double = matches!(new_values, BlockValues::F64(_))
-            || found.as_ref().is_some_and(|r| r.record_type == RTD);
+        let to_double =
+            matches!(new_values, BlockValues::F64(_)) || base.is_some_and(|r| r.record_type == RTD);
         // HEC compares the lengths of the data as given, before 7-JA widens floats.
         let given_elem = new_values.element_size() as i64;
         let new_values = widen(new_values, to_double);
@@ -740,7 +744,7 @@ impl<'a> Engine<'a> {
 
         // Lines 345-416: decide whether to merge with the block on disk.
         let mut read_block = bp.read_block;
-        if let Some(r) = &found {
+        if let Some(r) = base {
             if read_block && r.info.logical_number < 1 {
                 read_block = false;
             }
@@ -771,7 +775,7 @@ impl<'a> Engine<'a> {
         let nib = bp.number_in_block as usize;
         let (values, quality, mut bsp) = if read_block {
             // ztsRegReadBlock(): the whole block, missing where nothing is stored.
-            let (mut full, mut fq) = match &found {
+            let (mut full, mut fq) = match base {
                 Some(r) => {
                     let t = rdr.read_ts_record(r).map_err(WriteError::Ts)?;
                     if t.ts.values.len() != nib {

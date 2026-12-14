@@ -3291,7 +3291,7 @@ fn create_dss7(py: Python<'_>, path: &str, sync: PySync) -> PyResult<()> {
 #[pyfunction]
 #[pyo3(signature = (path, pathname, start, values, units, data_type, quality=None,
                     time_zone=None, precision=-1, allow_undetectable_readers=true,
-                    sync=PySync::DEFAULT, handle=None))]
+                    sync=PySync::DEFAULT, handle=None, replace=false))]
 #[allow(clippy::too_many_arguments)]
 fn write_rts<'py>(
     py: Python<'py>,
@@ -3307,6 +3307,7 @@ fn write_rts<'py>(
     allow_undetectable_readers: bool,
     sync: PySync,
     handle: Option<Bound<'py, NativeFile>>,
+    replace: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
     enum Owned {
         F32(Vec<f32>),
@@ -3340,6 +3341,7 @@ fn write_rts<'py>(
         input.quality = q.as_deref();
         input.time_zone = tz.as_deref();
         input.precision = precision;
+        input.replace = replace;
         let mut opts = dss7::write::WriteOptions::default();
         opts.lock_policy.allow_undetectable_readers = allow_undetectable_readers;
         opts.sync = sync.0;
@@ -3561,7 +3563,7 @@ fn create_dss6(py: Python<'_>, path: &str, sync: PySync) -> PyResult<()> {
 #[pyfunction]
 #[pyo3(signature = (path, pathname, start, values, units, data_type, quality=None,
                     time_zone=None, precision=-1, allow_undetectable_readers=true,
-                    sync=PySync::DEFAULT, handle=None))]
+                    sync=PySync::DEFAULT, handle=None, replace=false))]
 #[allow(clippy::too_many_arguments)]
 fn write_rts6<'py>(
     py: Python<'py>,
@@ -3577,6 +3579,7 @@ fn write_rts6<'py>(
     allow_undetectable_readers: bool,
     sync: PySync,
     handle: Option<Bound<'py, NativeFile>>,
+    replace: bool,
 ) -> PyResult<Bound<'py, PyDict>> {
     let owned = values_owned6(values)?;
     let q: Option<Vec<i32>> = quality.map(|a| a.as_array().to_vec());
@@ -3594,6 +3597,7 @@ fn write_rts6<'py>(
         input.quality = q.as_deref();
         input.time_zone = tz.as_deref();
         input.precision = precision;
+        input.replace = replace;
         let mut opts = dss7::write::WriteOptions::default();
         opts.lock_policy.allow_undetectable_readers = allow_undetectable_readers;
         opts.sync = sync.0;
@@ -3845,6 +3849,8 @@ enum OwnedItem {
         quality: Option<Vec<i32>>,
         time_zone: Option<Vec<u8>>,
         precision: i32,
+        /// `RtsInput::replace`.
+        replace: bool,
     },
     Its {
         pathname: Vec<u8>,
@@ -3926,7 +3932,10 @@ fn owned_item(item: &Bound<'_, PyAny>, version: i32) -> PyResult<OwnedItem> {
     }
     Ok(match kind.as_str() {
         "rts" | "rts6" => {
-            want(9)?;
+            // A tenth element, when present, is the replace flag (False: merge).
+            if t.len() != 10 {
+                want(9)?;
+            }
             OwnedItem::Rts {
                 pathname: s(1)?,
                 start: t.get_item(2)?.extract()?,
@@ -3936,6 +3945,11 @@ fn owned_item(item: &Bound<'_, PyAny>, version: i32) -> PyResult<OwnedItem> {
                 quality: opt_i32_array(&t.get_item(6)?)?,
                 time_zone: opt_bytes(&t.get_item(7)?)?,
                 precision: t.get_item(8)?.extract()?,
+                replace: if t.len() == 10 {
+                    t.get_item(9)?.extract()?
+                } else {
+                    false
+                },
             }
         }
         "its" => {
@@ -4043,12 +4057,14 @@ fn item_input(it: &OwnedItem) -> ItemInput<'_> {
             quality,
             time_zone,
             precision,
+            replace,
         } => {
             let mut input =
                 dss7::write::RtsInput::new(pathname, *start, values_ref6(values), units, data_type);
             input.quality = quality.as_deref();
             input.time_zone = time_zone.as_deref();
             input.precision = *precision;
+            input.replace = *replace;
             ItemInput::Rts(input)
         }
         OwnedItem::Its {

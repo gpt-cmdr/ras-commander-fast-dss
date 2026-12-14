@@ -21,8 +21,8 @@
 //!   blank time-zone name, zero coordinates.
 
 use super::engine::{
-    blank_padded, keep_metadata, Engine, Found, Lookup, Record6, I_COMP, I_LNDA, I_NUHE, I_PREC,
-    I_QUAL, I_TYPE,
+    blank_padded, keep_metadata, Engine, Existing, Found, Lookup, Record6, I_COMP, I_LNDA, I_NUHE,
+    I_PREC, I_QUAL, I_TYPE,
 };
 use super::path::{self, Path6};
 use super::{BlockReport, RtsInput, RtsValues, WriteError};
@@ -314,6 +314,41 @@ fn refuse_511(path: &[u8], what: &str) -> WriteError {
     ))
 }
 
+/// The checks a stored block must pass before a store merges into or replaces it;
+/// returns its record type (100 or 105).
+fn check_stored(ex: &Existing, plan: &Plan, bp: &BlockPlan) -> Result<i32, WriteError> {
+    let ndata = bp.ndata;
+    let t = ex.f(I_TYPE);
+    if t != 100 && t != 105 {
+        return Err(WriteError::Unsupported(format!(
+            "{}: the stored record has type {t}, not regular time series (100/105)",
+            String::from_utf8_lossy(&bp.pathname)
+        )));
+    }
+    if ex.bin_type != t {
+        return Err(WriteError::Corrupt(format!(
+            "{}: bin type {} differs from info type {t}",
+            String::from_utf8_lossy(&bp.pathname),
+            ex.bin_type
+        )));
+    }
+    if ex.f(I_LNDA) as usize != ndata {
+        return Err(WriteError::Unsupported(format!(
+            "{}: the stored block holds {} values, the standard block {ndata}",
+            String::from_utf8_lossy(&bp.pathname),
+            ex.f(I_LNDA)
+        )));
+    }
+    if plan.path.is_elevation() && ex.f(I_NUHE) > 0 {
+        return Err(WriteError::Unsupported(format!(
+            "{}: an elevation record with a user header (HEC applies vertical-datum \
+             handling and may keep the header, zsrtsi6.f lines 252-441)",
+            String::from_utf8_lossy(&bp.pathname)
+        )));
+    }
+    Ok(t)
+}
+
 /// Build the record of one block (`zsrtsi6.f` lines 529-905).
 fn build_block(
     eng: &Engine,
@@ -327,44 +362,27 @@ fn build_block(
     let lqual = input.quality.is_some();
     let mut kept_header: Option<Vec<i32>> = None;
     let mut kept_precision: Option<i32> = None;
-    let (mut vals, mut q): (Vals, Option<Vec<i32>>) = match &look.found {
-        Found::No(_) => (
+    // A block as if the file did not hold it: every slot -901, quality 0.
+    let fresh = || -> (Vals, Option<Vec<i32>>) {
+        (
             if ldouble {
                 Vals::D(vec![MISSING_F64.to_bits(); ndata])
             } else {
                 Vals::S(vec![MISSING_F32.to_bits(); ndata])
             },
             lqual.then(|| vec![0; ndata]),
-        ),
+        )
+    };
+    let (mut vals, mut q): (Vals, Option<Vec<i32>>) = match &look.found {
+        Found::No(_) => fresh(),
+        // Replace mode (`RtsInput::replace`): the stored record is checked as for a merge,
+        // then the block is built as a new one and replaces it.
+        Found::Yes(ex) if input.replace => {
+            check_stored(ex, plan, bp)?;
+            fresh()
+        }
         Found::Yes(ex) => {
-            let t = ex.f(I_TYPE);
-            if t != 100 && t != 105 {
-                return Err(WriteError::Unsupported(format!(
-                    "{}: the stored record has type {t}, not regular time series (100/105)",
-                    String::from_utf8_lossy(&bp.pathname)
-                )));
-            }
-            if ex.bin_type != t {
-                return Err(WriteError::Corrupt(format!(
-                    "{}: bin type {} differs from info type {t}",
-                    String::from_utf8_lossy(&bp.pathname),
-                    ex.bin_type
-                )));
-            }
-            if ex.f(I_LNDA) as usize != ndata {
-                return Err(WriteError::Unsupported(format!(
-                    "{}: the stored block holds {} values, the standard block {ndata}",
-                    String::from_utf8_lossy(&bp.pathname),
-                    ex.f(I_LNDA)
-                )));
-            }
-            if plan.path.is_elevation() && ex.f(I_NUHE) > 0 {
-                return Err(WriteError::Unsupported(format!(
-                    "{}: an elevation record with a user header (HEC applies vertical-datum \
-                     handling and may keep the header, zsrtsi6.f lines 252-441)",
-                    String::from_utf8_lossy(&bp.pathname)
-                )));
-            }
+            let t = check_stored(ex, plan, bp)?;
             let lfildob = t == 105;
             let lqread = ex.f(I_QUAL) > 0;
             let comp = ex.f(I_COMP);

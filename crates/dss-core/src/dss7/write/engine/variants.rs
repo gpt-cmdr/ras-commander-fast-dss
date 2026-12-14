@@ -142,6 +142,15 @@ impl Engine<'_> {
         };
         // Single-word quality given as the input's `quality` is what the regular path stores.
         let single = input.quality.is_some() && x.nes == 0 && x.cnotes.is_none();
+        if input.replace {
+            if x.any() && !single {
+                return Err(WriteError::BadInput(
+                    "replace mode applies to regular series without notes or multi-word quality"
+                        .into(),
+                ));
+            }
+            return self.prepare_block(input, plan, bp);
+        }
         if (!x.any() || single) && !stored.is_some_and(|s| s.needs_variant_path(single)) {
             return self.prepare_block(input, plan, bp);
         }

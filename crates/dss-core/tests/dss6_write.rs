@@ -1152,3 +1152,68 @@ fn lock_child_writer6() {
     std::fs::write(dir.join("faulted"), b"1").unwrap();
     std::thread::sleep(std::time::Duration::from_millis(1500));
 }
+
+// ---------------------------------------------------------------------------------
+// Replace mode (`RtsInput::replace`)
+// ---------------------------------------------------------------------------------
+
+fn hourly_mode(path: &Path, p: &str, start: i64, v: RtsValues<'_>, replace: bool) {
+    let mut input = RtsInput::new(p.as_bytes(), start, v, b"CFS", b"INST-VAL");
+    input.replace = replace;
+    write_rts6(path, &input, &opts()).unwrap();
+}
+
+fn block6(path: &Path, block: &[u8]) -> TsValues {
+    Dss6File::open(path)
+        .unwrap()
+        .read_ts_record(block)
+        .unwrap()
+        .values
+}
+
+#[test]
+fn replace_mode_leaves_no_stored_tail() {
+    let d = tmp("replace_mode");
+    let p = "/A/RM/FLOW//1HOUR/F/";
+    let block = b"/A/RM/FLOW/01JAN2020/1HOUR/F/";
+    let long: Vec<f32> = (0..100).map(|i| 1000.0 + i as f32).collect();
+    let short: Vec<f32> = (0..40).map(|i| 2000.0 + i as f32).collect();
+
+    // Merge (the default): the earlier write's values after the new end stay.
+    let merged = d.join("merge.dss");
+    create_dss6(&merged).unwrap();
+    hourly_mode(&merged, p, T0, RtsValues::F32(&long), false);
+    hourly_mode(&merged, p, T0, RtsValues::F32(&short), false);
+    let TsValues::F32(m) = block6(&merged, block) else {
+        panic!("float block expected")
+    };
+    assert_eq!(&m[..40], &short[..]);
+    assert_eq!(&m[40..100], &long[40..]);
+
+    // Replace: every slot after the short series is missing, as in a new file.
+    let replaced = d.join("replace.dss");
+    create_dss6(&replaced).unwrap();
+    hourly_mode(&replaced, p, T0, RtsValues::F32(&long), false);
+    hourly_mode(&replaced, p, T0, RtsValues::F32(&short), true);
+    let fresh = d.join("fresh.dss");
+    create_dss6(&fresh).unwrap();
+    hourly_mode(&fresh, p, T0, RtsValues::F32(&short), false);
+    let r = block6(&replaced, block);
+    assert_eq!(r, block6(&fresh, block));
+    let TsValues::F32(r) = r else {
+        panic!("float block expected")
+    };
+    assert_eq!(&r[..40], &short[..]);
+    assert!(r[40..].iter().all(|&x| x == -901.0));
+    assert!(check_file6(&replaced).unwrap().is_clean());
+
+    // A double block replaced by floats becomes a float block (105 -> 100).
+    let widths = d.join("widths.dss");
+    create_dss6(&widths).unwrap();
+    let long64: Vec<f64> = long.iter().map(|&x| f64::from(x)).collect();
+    hourly_mode(&widths, p, T0, RtsValues::F64(&long64), false);
+    hourly_mode(&widths, p, T0, RtsValues::F32(&short), true);
+    assert_eq!(block6(&widths, block), block6(&fresh, block));
+    assert!(check_file6(&widths).unwrap().is_clean());
+    let _ = std::fs::remove_dir_all(&d);
+}

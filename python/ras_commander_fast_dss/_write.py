@@ -310,6 +310,22 @@ def _precision(precision: Any) -> int:
 SYNC_MODES = ("end", "step", "none")
 
 
+#: ``mode=`` names of :func:`write_timeseries` for regular-interval series.
+STORE_MODES = ("merge", "replace")
+
+
+def _store_mode(mode: Any) -> bool:
+    """``True`` for ``mode="replace"``, ``False`` for ``"merge"``; anything else raises."""
+    if not isinstance(mode, str) or mode not in STORE_MODES:
+        raise ValueError(f"mode must be one of {STORE_MODES}, not {mode!r}")
+    return mode == "replace"
+
+
+def _replace_kw(replace: bool) -> Dict[str, Any]:
+    """The native ``replace=`` keyword, given only when set (merge calls are unchanged)."""
+    return {"replace": True} if replace else {}
+
+
 def _sync_mode(sync: Any) -> str:
     """The ``sync=`` flush policy of the public writers as one of :data:`SYNC_MODES`.
 
@@ -346,6 +362,7 @@ def write_timeseries(
     notes: Any = None,
     sync: Union[bool, str] = "end",
     allow_unconfirmed_dss6_irregular_pattern: bool = False,
+    mode: str = "merge",
 ) -> Dict[str, Any]:
     """Store a regular- or irregular-interval time series in an existing DSS7 file.
 
@@ -377,8 +394,10 @@ def write_timeseries(
     units, data_type:
         HEC units and type (``INST-VAL``, ``PER-AVER``, ``PER-CUM``, ``INST-CUM``).
     quality:
-        Optional integer quality flag per value. A 2-D array of shape ``(n, k)`` stores
-        ``k`` quality words per value (DSS7 only).
+        Optional integer quality flag per value: a 1-D array of shape ``(n,)`` or a
+        width-1 2-D array of shape ``(n, 1)`` stores one quality word per value (DSS6
+        and DSS7). A 2-D array of shape ``(n, k)`` with ``k > 1`` stores ``k`` quality
+        words per value (DSS7 only).
     notes:
         DSS7 only (DSS6 has no notes). One string per value (``""`` for no note,
         Latin-1, no NUL) stores character notes; an integer array of shape ``(n, k)``
@@ -501,6 +520,28 @@ def write_timeseries(
     before the counters leaves ``knumberRecords`` one low until then. No bin is ever shared
     and no other record is affected. Not power-loss safe.
 
+    mode:
+        Regular-interval series only: how a block that is already stored is updated.
+
+        ``"merge"`` (the default, unchanged): heclib's regular store. The new values
+        replace the stored ones at their positions and every other stored value of the
+        block is kept (see "Kept values in a merged block" above). A rewrite with fewer
+        values therefore leaves the earlier write's values after its end in the last
+        block it touches.
+
+        ``"replace"``: every block the series touches is written as if the file did not
+        hold it. Positions of the block outside the new series are missing, and the stored
+        values, quality, width (float or double) and metadata of the block are not read or
+        kept; the block reads back exactly as the same write into a new file. Blocks the
+        series does not touch are left unchanged: a rewrite that ends in an earlier block
+        than the stored series does leaves the later blocks in the file (no record is
+        deleted). The checks on the stored record still apply (another record type,
+        aliases, DSS7 notes or profile depths are refused as for a merge). DSS6 keeps a
+        stored user header on any rewrite, as it does for a merge. DSS6 and DSS7.
+
+        Irregular series, patterns, notes and multi-word quality take only ``"merge"``
+        (irregular series already replace every stored value inside the new time window;
+        see "Irregular series" above): ``"replace"`` raises ``ValueError`` for them.
     version:
         ``6`` writes to an existing DSS6 file (``DssFile.write_timeseries``
         passes the open file's version). DSS6 differences: E parts are the DSS6 or DSS7
@@ -527,6 +568,20 @@ def write_timeseries(
     if not isinstance(pathname, str):
         raise TypeError(f"pathname must be str, not {type(pathname).__name__}")
     sync = _sync_mode(sync)
+    replace = _store_mode(mode)
+    quality = _normalize_single_word_quality(quality)
+    if replace and (
+        _is_pattern(pathname)
+        or _is_irregular(pathname)
+        or notes is not None
+        or _is_quality_words(quality)
+    ):
+        raise ValueError(
+            'mode="replace" applies to regular-interval series without notes or multi-word '
+            "quality; irregular series already replace the stored values inside the new "
+            "time window, and patterns, notes and multi-word quality take only "
+            'mode="merge"'
+        )
     if not isinstance(allow_unconfirmed_dss6_irregular_pattern, bool):
         raise TypeError(
             "allow_unconfirmed_dss6_irregular_pattern must be True or False, not "
@@ -566,6 +621,7 @@ def write_timeseries(
             data_type=data_type, quality=quality, time_zone=time_zone, precision=precision,
             value_type=value_type, raw=raw, time_granularity=time_granularity,
             allow_undetectable_readers=allow_undetectable_readers, sync=sync,
+            replace=replace,
         )
     _check_version(version)
     if _is_irregular(pathname):
@@ -635,6 +691,7 @@ def write_timeseries(
         bool(allow_undetectable_readers),
         sync=sync,
         **_held(),
+        **_replace_kw(replace),
     )
     if report.get("readers_undetected"):
         warnings.warn(
@@ -696,6 +753,16 @@ def _is_pattern(pathname: str) -> bool:
     """True when the D part names a pattern record (``TS-...``, any case)."""
     parts = pathname.split("/")
     return len(parts) == 8 and parts[4].upper().startswith("TS-")
+
+
+def _normalize_single_word_quality(quality: Any) -> Any:
+    """Normalize a 2-D ``(n, 1)`` quality array to 1-D (single quality word per value)."""
+    if quality is None:
+        return None
+    qa = np.asarray(quality)
+    if qa.ndim == 2 and qa.shape[1] == 1:
+        return qa.reshape(-1)
+    return quality
 
 
 def _is_quality_words(quality: Any) -> bool:
@@ -1034,6 +1101,7 @@ def _write_timeseries6(
     allow_undetectable_readers: bool,
     time_granularity: Optional[int] = None,
     sync: Union[bool, str] = "end",
+    replace: bool = False,
 ) -> Dict[str, Any]:
     """DSS6 branch of :func:`write_timeseries`. Uses the shared helpers of
     the DSS7 writers (``_values_array``, ``_times_array`` with its numeric-time and NaT
@@ -1092,6 +1160,7 @@ def _write_timeseries6(
             path, pathname, start_s, vals, units, data_type, q, None, prec,
             bool(allow_undetectable_readers), sync=sync,
             **_held(),
+            **_replace_kw(replace),
         )
     # DSS6 files before 6-M (and so every file whose readers cannot be detected, before
     # 6-K) are refused, so report["readers_undetected"] is always False here.

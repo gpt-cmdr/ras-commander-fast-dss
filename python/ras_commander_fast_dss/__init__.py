@@ -137,6 +137,12 @@ __all__ = [
 #: ``dss6_tail_reconcile``: a DSS6 write checks every stored address before cutting
 #: bytes past ``KFSIZE``. An unproven tail raises :class:`DssUnprovenTailError`
 #: without changing the file (0.1.3).
+#: ``write_clock``: :func:`set_write_clock` and the :func:`write_clock` context manager fix
+#: the write-time stamps of every native writer of the process, so two identical writes
+#: into new files are byte-identical on DSS7 as on DSS6.
+#: ``write_ts_replace_mode``: ``write_timeseries(mode="replace")`` and
+#: ``write_batch(mode="replace")`` write every block a regular series touches as if the
+#: file did not hold it (no merge with the stored block); ``"merge"`` stays the default.
 FEATURES = frozenset(
     {
         "grid_srs_monolith_parity",
@@ -176,6 +182,10 @@ FEATURES = frozenset(
         # 0.1.3: a DSS6 tail past KFSIZE is cut when shown unused, else the write
         # raises ``DssUnprovenTailError`` with the file unchanged.
         "dss6_tail_reconcile",
+        # Public fixed write clock (set_write_clock / write_clock).
+        "write_clock",
+        # write_timeseries / write_batch mode="replace" for regular series.
+        "write_ts_replace_mode",
     }
 )
 
@@ -413,6 +423,16 @@ __all__ += ["DssNoDataError", "NO_DATA_STATUS"]
 from ._write import HEC_UNDEFINED_FLOAT, SYNC_MODES, create, repair, write_timeseries  # noqa: E402
 
 __all__ += ["create", "repair", "write_timeseries", "HEC_UNDEFINED_FLOAT", "SYNC_MODES"]
+
+# Store modes of regular series (write_timeseries / write_batch mode=).
+from ._write import STORE_MODES  # noqa: E402
+
+__all__ += ["STORE_MODES"]
+
+# Fixed write clock: byte-identical repeated writes.
+from ._clock import set_write_clock, write_clock  # noqa: E402
+
+__all__ += ["set_write_clock", "write_clock"]
 
 # P22: DSS6 time-series writer (version=6 of create / write_timeseries).
 from ._write import HEC_MISSING_DSS6  # noqa: E402

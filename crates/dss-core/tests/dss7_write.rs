@@ -1092,3 +1092,85 @@ fn lock_seen_from_another_process() {
     assert!(rep.reconciled_interrupted_write);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+// ---------------------------------------------------------------------------------
+// Replace mode (`RtsInput::replace`)
+// ---------------------------------------------------------------------------------
+
+fn write_mode(path: &Path, p: &[u8], start: i64, v: RtsValues<'_>, replace: bool) {
+    let mut input = RtsInput::new(p, start, v, b"cfs", b"INST-VAL");
+    input.replace = replace;
+    write_rts(path, &input, &opts()).unwrap();
+}
+
+#[test]
+fn replace_mode_leaves_no_stored_tail() {
+    let d = tmp("replace_mode");
+    let p = b"/R/RM/FLOW//1Hour/S/";
+    let long: Vec<f32> = (0..100).map(|i| 1000.0 + i as f32).collect();
+    let short: Vec<f32> = (0..40).map(|i| 2000.0 + i as f32).collect();
+    let s0 = t(2021, 3, 1, 3600);
+
+    // Merge (the default): the earlier write's values after the new end stay.
+    let merged = d.join("merge.dss");
+    create_dss7(&merged).unwrap();
+    write_mode(&merged, p, s0, RtsValues::F32(&long), false);
+    write_mode(&merged, p, s0, RtsValues::F32(&short), false);
+    let mut expect = long.clone();
+    expect[..40].copy_from_slice(&short);
+    assert_eq!(f32s(&read_all(&merged, p).ts.values), expect);
+
+    // Replace: the block holds the new series only, as a write into a new file.
+    let replaced = d.join("replace.dss");
+    create_dss7(&replaced).unwrap();
+    write_mode(&replaced, p, s0, RtsValues::F32(&long), false);
+    write_mode(&replaced, p, s0, RtsValues::F32(&short), true);
+    assert_eq!(f32s(&read_all(&replaced, p).ts.values), short);
+    let fresh = d.join("fresh.dss");
+    create_dss7(&fresh).unwrap();
+    write_mode(&fresh, p, s0, RtsValues::F32(&short), false);
+    let (a, b) = (read_all(&replaced, p), read_all(&fresh, p));
+    assert_eq!(a.ts.values, b.ts.values);
+    assert_eq!(a.ts.times, b.ts.times);
+
+    // A double record replaced by floats becomes a float record again (the width of the
+    // stored block is not kept); a merge would keep it double.
+    let widths = d.join("widths.dss");
+    create_dss7(&widths).unwrap();
+    let long64: Vec<f64> = long.iter().map(|&x| f64::from(x)).collect();
+    write_mode(&widths, p, s0, RtsValues::F64(&long64), false);
+    write_mode(&widths, p, s0, RtsValues::F32(&short), true);
+    assert_eq!(f32s(&read_all(&widths, p).ts.values), short);
+    let _ = std::fs::remove_dir_all(&d);
+}
+
+#[test]
+fn replace_mode_keeps_blocks_the_series_does_not_touch() {
+    let d = tmp("replace_blocks");
+    let f = d.join("b.dss");
+    create_dss7(&f).unwrap();
+    let p = b"/R/RB/FLOW//1Hour/S/";
+    // 01Mar2021 01:00 for 40 days: the March and April blocks.
+    let long: Vec<f32> = (0..24 * 40).map(|i| i as f32).collect();
+    let s0 = t(2021, 3, 1, 3600);
+    write_mode(&f, p, s0, RtsValues::F32(&long), false);
+    let short: Vec<f32> = vec![5.0; 24 * 10];
+    write_mode(&f, p, s0, RtsValues::F32(&short), true);
+    let mut file = Dss7File::open(&f).unwrap();
+    let mar = file
+        .lookup(b"/R/RB/FLOW/01Mar2021/1Hour/S/")
+        .unwrap()
+        .unwrap();
+    let apr = file
+        .lookup(b"/R/RB/FLOW/01Apr2021/1Hour/S/")
+        .unwrap()
+        .unwrap();
+    let mar_v = f32s(&file.read_ts_record(&mar).unwrap().ts.values);
+    // March: the short series, then missing to the end of the block.
+    assert_eq!(&mar_v[..short.len()], &short[..]);
+    assert!(mar_v[short.len()..].iter().all(|&x| x == -f32::MAX));
+    // April: not touched by the short series, so it still holds the long one.
+    let apr_v = f32s(&file.read_ts_record(&apr).unwrap().ts.values);
+    assert_eq!(apr_v[0], long[31 * 24]);
+    let _ = std::fs::remove_dir_all(&d);
+}
