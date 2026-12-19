@@ -19,11 +19,17 @@ def load(name):
 
 
 STEM = "ras_commander_fast_dss-1.2.3"
-COMPLETE = [f"{STEM}.tar.gz"] + [f"{STEM}-cp310-abi3-{tag}.whl" for tag in (
-    "win_amd64",
-    "manylinux_2_17_x86_64.manylinux2014_x86_64", "manylinux_2_17_aarch64.manylinux2014_aarch64",
-    "musllinux_1_2_x86_64", "musllinux_1_2_aarch64",
-    "macosx_11_0_arm64", "macosx_10_12_x86_64")]
+COMPLETE = {
+    "dist-source": [f"{STEM}.tar.gz"],
+    "dist-windows-x86_64": [f"{STEM}-cp310-abi3-win_amd64.whl"],
+    "dist-manylinux-x86_64": [f"{STEM}-cp310-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"],
+    "dist-manylinux-aarch64": [f"{STEM}-cp310-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl"],
+    "dist-musllinux-x86_64": [f"{STEM}-cp310-abi3-musllinux_1_2_x86_64.whl"],
+    "dist-musllinux-aarch64": [f"{STEM}-cp310-abi3-musllinux_1_2_aarch64.whl"],
+    "dist-macos-arm64": [f"{STEM}-cp310-abi3-macosx_11_0_arm64.whl"],
+    "dist-macos-x86_64": [f"{STEM}-cp310-abi3-macosx_10_12_x86_64.whl"],
+}
+MACOS = [name for name, files in COMPLETE.items() if "macosx" in files[0]]
 
 
 def test_complete_release_passes():
@@ -32,15 +38,55 @@ def test_complete_release_passes():
 
 @pytest.mark.parametrize("missing", COMPLETE)
 def test_release_without_any_one_platform_is_refused(missing):
-    found = load("check_release_dist").problems([n for n in COMPLETE if n != missing], "1.2.3")
+    found = load("check_release_dist").problems(
+        {name: files for name, files in COMPLETE.items() if name != missing}, "1.2.3")
     assert len(found) == 1 and "found 0" in found[0]
+
+
+@pytest.mark.parametrize("hosted", MACOS)
+def test_a_hosted_macos_job_cannot_supply_another_platforms_file(hosted):
+    """Neither beside its own wheel nor in place of the file the CLB job built."""
+    mod = load("check_release_dist")
+    for other in set(COMPLETE) - {hosted}:
+        extra = {**COMPLETE, hosted: COMPLETE[hosted] + COMPLETE[other]}
+        assert any(f"unexpected file in {hosted}" in p for p in mod.problems(extra, "1.2.3"))
+        moved = {**extra, other: []}
+        assert any("found 0" in p for p in mod.problems(moved, "1.2.3"))
+    assert mod.problems({**COMPLETE, "dist-extra": []}, "1.2.3") == ["unexpected artifact: dist-extra"]
+
+
+def test_the_gate_names_the_artifacts_build_yml_uploads():
+    mod = load("check_release_dist")
+    text = (WORKFLOWS / "build.yml").read_text(encoding="utf-8")
+    assert "name: dist-${{ matrix.platform }}" in text
+    assert {f"dist-{p}" for p in re.findall(r"platform:\s*(\S+)", text)} == set(mod.ARTIFACTS.values())
+
+
+def test_files_reach_dist_only_after_the_check(tmp_path, monkeypatch):
+    mod = load("check_release_dist")
+    (tmp_path / "Cargo.toml").write_text('[workspace.package]\nversion = "1.2.3"\n', encoding="utf-8")
+    monkeypatch.setattr(mod, "ROOT", tmp_path)
+    artifacts, dist = tmp_path / "artifacts", tmp_path / "dist"
+    for name, files in COMPLETE.items():
+        (artifacts / name).mkdir(parents=True)
+        for file in files:
+            (artifacts / name / file).write_text(name, encoding="utf-8")
+    stray = artifacts / MACOS[0] / COMPLETE["dist-source"][0]
+    stray.write_text("other", encoding="utf-8")
+    with pytest.raises(SystemExit, match="unexpected file"):
+        mod.main([str(artifacts), str(dist)])
+    assert not dist.exists()
+    stray.unlink()
+    mod.main([str(artifacts), str(dist)])
+    assert {p.name: p.read_text(encoding="utf-8") for p in dist.iterdir()} == {
+        files[0]: name for name, files in COMPLETE.items()}
 
 
 def test_a_duplicate_does_not_hide_a_missing_platform():
     """The file count alone (the earlier gate) would accept this."""
-    names = [n for n in COMPLETE if "macosx_11_0" not in n] + [f"{STEM}-cp310-abi3-win32.whl"]
-    assert len(names) == len(COMPLETE)
-    found = load("check_release_dist").problems(names, "1.2.3")
+    arm = next(name for name, files in COMPLETE.items() if "macosx_11_0" in files[0])
+    found = load("check_release_dist").problems(
+        {**COMPLETE, arm: [f"{STEM}-cp310-abi3-win32.whl"]}, "1.2.3")
     assert any("macOS arm64" in p for p in found) and any("win32" in p for p in found)
 
 
@@ -101,6 +147,6 @@ def test_both_macos_architectures_are_built(workflow):
 
 def test_publish_checks_completeness_before_it_attaches_or_uploads():
     text = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
-    gate = text.index("scripts/check_release_dist.py dist")
+    gate = text.index("scripts/check_release_dist.py artifacts dist")
     assert gate < text.index("scripts/release_assets.py attach")
     assert gate < text.index("-m twine upload")

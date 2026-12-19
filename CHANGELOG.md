@@ -11,8 +11,8 @@
   Rust tests, and the Python suite (fault-injection tests included) against the installed wheel.
   Linux and Windows jobs stay on CLB self-hosted runners.
 - **A release fails if a platform is missing.** The publish job requires exactly one wheel for
-  each supported platform, and the sdist, before it attaches or uploads anything
-  (`scripts/check_release_dist.py`). `scripts/check_macos_wheel.py` checks each macOS wheel's
+  each supported platform, and the sdist, each from the build job that owns it, before it
+  attaches or uploads anything (`scripts/check_release_dist.py`). `scripts/check_macos_wheel.py` checks each macOS wheel's
   architecture, minimum macOS and linked libraries.
 - **`set_write_clock(when)` and the `write_clock(when)` context manager** fix the write-time
   stamps of every native writer of the process (DSS7 last-write times, DSS6 write date and

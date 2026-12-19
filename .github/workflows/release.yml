@@ -67,15 +67,16 @@ jobs:
       - run: '"${{ steps.py.outputs.python-path }}" scripts/check_release_tag.py'
       - uses: actions/download-artifact@v4
         with:
+          # One folder per artifact: the next step checks which job built each file.
           pattern: dist-*
-          merge-multiple: true
-          path: dist
+          path: artifacts
       - name: Checksums
         # SHA256SUMS stays outside dist/, which holds only the distributions PyPI receives.
-        # A release without every supported platform's wheel and the sdist stops here.
+        # Each artifact must hold exactly the file its build job owns, so a release that lacks a
+        # platform, or in which one job supplies another's file, stops here.
         run: |
+          "${{ steps.py.outputs.python-path }}" scripts/check_release_dist.py artifacts dist
           ls dist
-          "${{ steps.py.outputs.python-path }}" scripts/check_release_dist.py dist
           (cd dist && sha256sum *.whl *.tar.gz) > SHA256SUMS
           cat SHA256SUMS
       # The release and its notes are written by hand when it is published; this only adds
