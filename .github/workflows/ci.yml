@@ -1,8 +1,9 @@
 name: CI
-# Routine CI: Linux and Windows on CLB's self-hosted runners only; there is no GitHub-hosted
-# job or fallback, and no macOS job (CLB has no macOS runner). Pull requests from forks do not
-# run, so untrusted code never reaches a CLB runner; a maintainer re-runs them from a branch
-# in this repository.
+# Routine CI: Linux and Windows on CLB's self-hosted runners only, with no GitHub-hosted
+# fallback; macOS on GitHub-hosted runners, because CLB has no macOS runner. `macos-15` is
+# Apple silicon and `macos-15-intel` is Intel, so each architecture builds and tests natively
+# (no Rosetta). Pull requests from forks do not run, so untrusted code never reaches a CLB
+# runner; a maintainer re-runs them from a branch in this repository.
 on:
   push:
     branches: [main]
@@ -48,6 +49,10 @@ jobs:
             runner: [self-hosted, Linux, X64, clb-ci-linux]
           - os: windows
             runner: [self-hosted, Windows, X64, clb-ci-windows]
+          - os: macos-arm64
+            runner: macos-15
+          - os: macos-x86_64
+            runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
@@ -99,6 +104,10 @@ jobs:
             runner: [self-hosted, Linux, X64, clb-ci-linux]
           - os: windows
             runner: [self-hosted, Windows, X64, clb-ci-windows]
+          - os: macos-arm64
+            runner: macos-15
+          - os: macos-x86_64
+            runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
@@ -137,6 +146,15 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then "$py" -m pip install ziglang; compat=(--zig --compatibility manylinux2014); fi
           "$py" -m maturin build --release --locked "${compat[@]}" --out dist
           "$py" -m maturin build --release --locked "${compat[@]}" --features vortex,test-hooks --out dist-test
+      - name: Both macOS wheels fit their tag and link only system libraries
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          arch="$(uname -m)"
+          [ "${{ matrix.os }}" = "macos-$arch" ] || { echo "runner is $arch, expected ${{ matrix.os }}"; exit 1; }
+          for wheel in dist/*.whl dist-test/*.whl; do
+            "${{ steps.py313.outputs.python-path }}" scripts/check_macos_wheel.py "$arch" "$wheel"
+          done
       - name: Python tests against the installed wheel
         shell: bash
         # -I keeps the repository's python/ tree off sys.path, so the tests import the wheel.

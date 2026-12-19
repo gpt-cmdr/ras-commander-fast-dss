@@ -19,11 +19,16 @@ cargo add ras-commander-fast-dss-core
 cargo add ras-commander-fast-dss-vortex
 ```
 
-Wheels are abi3 (one wheel covers CPython 3.10 and later) for Windows x86_64 and for Linux
-x86_64 and aarch64 (manylinux2014 and musllinux_1_2). Routine CI and releases run on Linux and
-Windows. Version 0.1.3 was the last release with prebuilt macOS wheels; from 0.2.0, macOS users
-and other platforms can build from the published source distribution with a Rust toolchain (the
+Wheels are abi3 (one wheel covers CPython 3.10 and later) for Windows x86_64, for Linux x86_64
+and aarch64 (manylinux2014 and musllinux_1_2), and for macOS arm64 and x86_64 (separate wheels,
+not universal2). Version 0.2.0 has no macOS wheels; 0.1.3 and versions from 0.3.0 do. CI runs
+the same Rust and Python tests on Linux x86_64, Windows x86_64, macOS arm64 and macOS x86_64.
+Other platforms can build from the published source distribution with a Rust toolchain (the
 build has no C dependencies).
+
+On macOS, the extension module targets macOS 11.0 (arm64) and 10.12 (x86_64) and links only
+system libraries. numpy, pandas and your Python build set their own, usually newer, macOS
+requirements. Only macOS 15 is tested.
 
 The Rust format engine (`ras-commander-fast-dss-core`, library name `dss_core`) and gridded
 importer (`ras-commander-fast-dss-vortex`, library name `dss_vortex`) are also published on
@@ -136,7 +141,7 @@ if not report["complete"]:
 `FEATURES` lists optional capabilities by name, so callers can test for them. Flags added in
 0.1.2: `write_sync_modes`, `gridded_threads_all_cores`, `dssfile_held_handle`,
 `gridded_grib1_stage4`, `gridded_prism_bil`, `gridded_snodas` and
-`write_ts_dss6_irregular_pattern_opt_in`. Added in 0.1.3: `write_batch`. Added after 0.2.0:
+`write_ts_dss6_irregular_pattern_opt_in`. Added in 0.1.3: `write_batch`. Added in 0.3.0:
 `write_clock` and `write_ts_replace_mode`. The package version is
 `ras_commander_fast_dss.__version__`.
 
