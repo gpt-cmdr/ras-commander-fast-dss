@@ -1,16 +1,19 @@
 name: Wheels
 # Called only by release.yml for a published GitHub Release; it has no trigger of its own.
-# Every job runs on CLB's self-hosted runners; there is no GitHub-hosted job or fallback.
+# Linux and Windows jobs run on CLB's self-hosted runners, with no GitHub-hosted fallback; the
+# two macOS jobs run on GitHub-hosted runners, because CLB has no macOS runner.
 # Each job is attached to the protected `pypi` environment, so no runner starts before the
 # environment's required reviewer approves the run.
 #
-# Platforms: Windows x86_64 (built and smoke-tested on the CLB Windows runner) and Linux
+# Platforms: Windows x86_64 (built and smoke-tested on the CLB Windows runner), macOS arm64
+# (`macos-15`) and x86_64 (`macos-15-intel`), each built, checked, smoke-tested and run through
+# the Python suite on its own architecture, and Linux
 # x86_64/aarch64, glibc (manylinux 2_17) and musl (musllinux_1_2), all cross-linked with zig
 # on the CLB Linux x86_64 runner (no Docker there). The Linux x86_64 glibc wheel is installed
 # and smoke-tested; every Linux wheel is checked from its ELF files (needed libraries and GLIBC
 # versions; scripts/check_linux_wheel_tags.py), since the
-# runner cannot execute them. There is no CLB macOS runner, so 0.1.3 is the last release with
-# macOS wheels.
+# runner cannot execute them. release.yml refuses to publish unless every platform's wheel exists
+# (scripts/check_release_dist.py).
 on:
   workflow_call:
 
@@ -50,6 +53,16 @@ jobs:
             target: aarch64-unknown-linux-musl
             compat: musllinux_1_2
             smoke: false
+          - runner: macos-15
+            platform: macos-arm64
+            target: aarch64-apple-darwin
+            compat: ''
+            smoke: true
+          - runner: macos-15-intel
+            platform: macos-x86_64
+            target: x86_64-apple-darwin
+            compat: ''
+            smoke: true
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v5
@@ -103,6 +116,18 @@ jobs:
           if [ -x smoke-venv/bin/python ]; then py=smoke-venv/bin/python; else py=smoke-venv/Scripts/python.exe; fi
           "$py" -m pip install "${wheels[0]}"
           "$py" -I tests/smoke_wheel.py
+      - name: The macOS wheel fits its tag and links only system libraries
+        if: runner.os == 'macOS'
+        shell: bash
+        run: '"${{ steps.py.outputs.python-path }}" scripts/check_macos_wheel.py "$(uname -m)" dist/*.whl'
+      # The release build repeats the Python suite on macOS, against the wheel that is published.
+      # The fault-injection tests skip here (they need a test build) and run in ci.yml.
+      - name: Python tests against the installed release wheel (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          smoke-venv/bin/python -m pip install pytest
+          FAST_DSS_RELEASE_WHEEL=1 smoke-venv/bin/python -I -m pytest -q
       # Every Linux wheel, including those the runner cannot execute: its ELF files' needed
       # libraries and GLIBC symbol versions must fit the platform tag in the filename. Reads
       # the files directly (auditwheel's host library lookup fails on the CLB runner).

@@ -1,7 +1,8 @@
 name: Release
 # A release starts only when the maintainer publishes a GitHub Release whose tag is
 # v<version>. Nothing here runs on a push, a tag push or a dispatch. Every job runs on CLB's
-# self-hosted runners (no GitHub-hosted job or fallback) and is attached to a protected
+# self-hosted runners except the two macOS wheel builds in build.yml, which run on
+# GitHub-hosted macOS runners, and every job is attached to a protected
 # environment (`pypi`, or `crates-io` for the crates), so each job waits for the
 # environment's required reviewer before a runner starts. Approve the build jobs first; the
 # publish jobs ask again once the artifacts exist. The CLB Linux runner has no gh CLI or
@@ -71,12 +72,12 @@ jobs:
           path: dist
       - name: Checksums
         # SHA256SUMS stays outside dist/, which holds only the distributions PyPI receives.
-        # Five wheels (Windows x86_64; manylinux and musllinux, x86_64 and aarch64) and the sdist.
+        # A release without every supported platform's wheel and the sdist stops here.
         run: |
           ls dist
+          "${{ steps.py.outputs.python-path }}" scripts/check_release_dist.py dist
           (cd dist && sha256sum *.whl *.tar.gz) > SHA256SUMS
           cat SHA256SUMS
-          test "$(ls dist | wc -l)" -eq 6
       # The release and its notes are written by hand when it is published; this only adds
       # the artifacts. It never creates a release or generates notes. It is safe to rerun:
       # missing assets are uploaded, byte-identical ones are kept, and an existing asset with

@@ -20,23 +20,28 @@ The Python distribution `ras-commander-fast-dss` is the release artifact. Its ve
    published. Publishing it is the only trigger of `release.yml`: a push, a tag push or a
    dispatch starts nothing in it.
 6. Every job of `release.yml` and of the `build.yml` it calls runs on a CLB self-hosted
-   runner (no GitHub-hosted job) and is attached to a protected environment (`pypi`, or
+   runner, except the two macOS wheel jobs, which run on GitHub-hosted macOS runners. Every
+   job is attached to a protected environment (`pypi`, or
    `crates-io` for the crates), whose required reviewer is the maintainer and whose
    deployment rule allows only `v*` tags. Approve the waiting jobs:
    - **Builds:** the wheels (Windows x86_64; manylinux and musllinux, x86_64 and aarch64,
-     cross-linked with zig) and the sdist. Each job first checks the tag against
+     cross-linked with zig; macOS arm64 and x86_64) and the sdist. Each job first checks the tag against
      `Cargo.toml` and `pyproject.toml` (`scripts/check_release_tag.py`). The Windows and
      Linux x86_64 glibc wheels and the sdist are installed and smoke-tested; the other Linux
-     wheels are checked with an ELF check (`scripts/check_linux_wheel_tags.py`). There are no macOS wheels after 0.1.3 (CLB
-     has no macOS runner). The README states the dependency (numpy) and tested-OS caveats;
+     wheels are checked with an ELF check (`scripts/check_linux_wheel_tags.py`). Each macOS
+     wheel is built on its own architecture (`macos-15`, `macos-15-intel`), checked against its
+     platform tag (`scripts/check_macos_wheel.py`), and run through the Python suite. The README states the dependency (numpy) and tested-OS caveats;
      keep them current.
-   - **Publish:** once every build passed, one job attaches the artifacts and `SHA256SUMS` to
+   - **Publish:** once every build passed, one job checks that `dist/` holds exactly one wheel
+     per supported platform and the sdist (`scripts/check_release_dist.py`; a missing platform
+     fails the release before anything is published), attaches the artifacts and `SHA256SUMS` to
      the published release through the GitHub REST API and, when the repository variable
      `PUBLISH_PYPI` is `true`, uploads them to PyPI with `twine` and the environment secret
      `PYPI_API_TOKEN`. No token belongs in files, logs or history.
    - **Crates:** when `PUBLISH_CRATES` is `true`, the `crates` job publishes the reader forks,
      then the core and vortex crates, skipping versions already on crates.io.
-7. Routine CI (`ci.yml`) runs on the CLB Linux and Windows runners. If a release job fails, fix the cause
+7. Routine CI (`ci.yml`) runs on the CLB Linux and Windows runners and on GitHub-hosted macOS
+   runners (arm64 and x86_64). If a release job fails, fix the cause
    and re-run only that job, which asks for approval again; never rebuild or upload an
    artifact outside the workflow. The publish job is safe to re-run
    (`scripts/release_assets.py`):
@@ -54,7 +59,6 @@ The Python distribution `ras-commander-fast-dss` is the release artifact. Its ve
    - Both PyPI checks cover exactly the wheels and sdist listed in `SHA256SUMS`, each still
      matching its listed digest. Any other file in `dist/` fails the check before anything
      is uploaded.
-8. Verify the published wheels install on Windows and Linux, and that the sdist builds on
-   macOS with a Rust toolchain.
+8. Verify the published wheels install on Windows, Linux and macOS.
 
 Do not retag a published version or skip a failed artifact.
