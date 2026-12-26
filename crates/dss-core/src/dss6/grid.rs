@@ -3,7 +3,7 @@
 //! int header and short payload. `zgtrec6.f` supplies logical words (pad skipped).
 
 use super::{Dss6File, Dss6Info, Dss6Record, ReadAt};
-use crate::grid::{self, bad, bounded, Grid, GridError, GridReadOptions};
+use crate::grid::{self, Grid, GridError, GridReadOptions, bad, bounded};
 
 impl<S: ReadAt> Dss6File<S> {
     pub fn read_grid(&self, pathname: &[u8]) -> Result<Grid, GridError> {

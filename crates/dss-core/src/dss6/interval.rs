@@ -16,8 +16,8 @@
 //!   `Support/datcln.f:DATCLN`, `Support/datcll.f:DATCLL`.
 //! - `Support/ymddat.f:YMDDAT` style 104 (`01JAN1951`) for the stored D part.
 
-use crate::time::{julian_to_ymd, ymd_to_julian};
 use crate::IrregularBlock;
+use crate::time::{julian_to_ymd, ymd_to_julian};
 
 /// Minutes per day.
 pub const DAY_MINUTES: i64 = 1440;

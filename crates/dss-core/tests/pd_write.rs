@@ -11,15 +11,15 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use dss_core::dss6::write::{
-    check_file6, create_dss6, validate_pd6_input, write_pd6, write_rts6, DSS6_STEP_ORDER,
-};
 use dss_core::dss6::Dss6File;
-use dss_core::dss7::write::{
-    create_dss7, validate_pd_input, write_pd, write_rts, BlockOutcome, FaultPoint, PdArrays,
-    PdInput, RtsInput, RtsValues, WriteError, WriteOptions, WriteStep,
+use dss_core::dss6::write::{
+    DSS6_STEP_ORDER, check_file6, create_dss6, validate_pd6_input, write_pd6, write_rts6,
 };
 use dss_core::dss7::Dss7File;
+use dss_core::dss7::write::{
+    BlockOutcome, FaultPoint, PdArrays, PdInput, RtsInput, RtsValues, WriteError, WriteOptions,
+    WriteStep, create_dss7, validate_pd_input, write_pd, write_rts,
+};
 use dss_core::{PairedData, TsValues};
 
 fn tmp(name: &str) -> PathBuf {
@@ -936,12 +936,13 @@ fn elev_rules_dss7() {
     // text): heclib drops the header on a rewrite without one (observed with heclib), and
     // so does the writer.
     let mut f = Dss7File::open(&p).unwrap();
-    assert!(!f
-        .read_pd(b"/E/UH/ELEV-STORAGE///F/")
-        .unwrap()
-        .pd
-        .user_header
-        .is_empty());
+    assert!(
+        !f.read_pd(b"/E/UH/ELEV-STORAGE///F/")
+            .unwrap()
+            .pd
+            .user_header
+            .is_empty()
+    );
     drop(f);
     let uh = elev_input(b"/E/UH/ELEV-STORAGE///F/", &o, &v);
     assert_eq!(
@@ -1058,11 +1059,13 @@ fn accept_side_limits() {
             .len(),
         359
     );
-    assert!(validate_pd_input(&PdInput {
-        units_independent: &u360,
-        ..base.clone()
-    })
-    .is_err());
+    assert!(
+        validate_pd_input(&PdInput {
+            units_independent: &u360,
+            ..base.clone()
+        })
+        .is_err()
+    );
     // DSS6: 100 curves with 100-character labels (long labels, NWDS 25).
     let p6 = d.join("l6.dss");
     create_dss6(&p6).unwrap();

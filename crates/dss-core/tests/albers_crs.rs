@@ -12,7 +12,7 @@ mod dss7_common;
 #[path = "dss6_ts_support/mod.rs"]
 mod v6;
 
-use dss_core::{dss6::Dss6File, dss7::Dss7File, Grid};
+use dss_core::{Grid, dss6::Dss6File, dss7::Dss7File};
 
 /// zStructSpatialGrid.h:SHG_SRC_DEFINITION (spelling retained).
 const SHG: &str = "PROJCS[\"USA_Contiguous_Albers_Equal_Area_Conic_USGS_version\",GEOGCS[\"GCS_North_American_1983\",DATUM[\"D_North_American_1983\",SPHEROID[\"GRS_1980\",6378137.0,298.257222101]],PRIMEM[\"Greenwich\",0.0],UNIT[\"Degree\",0.0174532925199433]],PROJECTION[\"Albers\"],PARAMETER[\"False_Easting\",0.0],PARAMETER[\"False_Northing\",0.0],PARAMETER[\"Central_Meridian\",-96.0],PARAMETER[\"Standard_Parallel_1\",29.5],PARAMETER[\"Standard_Parallel_2\",45.5],PARAMETER[\"Latitude_Of_Origin\",23.0],UNIT[\"Meter\",1.0]]";
@@ -28,7 +28,9 @@ fn raw(words: &[i32]) -> Vec<u8> {
 fn pack(bytes: &[u8]) -> Vec<i32> {
     let mut b = bytes.to_vec();
     b.resize(b.len().div_ceil(4) * 4, 0);
-    b.chunks_exact(4)
+    b.as_chunks::<4>()
+        .0
+        .iter()
         .map(|v| i32::from_le_bytes([v[0], v[1], v[2], v[3]]))
         .collect()
 }
@@ -416,7 +418,7 @@ fn file6(recs: &[(Rec, bool)]) -> Vec<u8> {
 }
 
 fn file7(recs: &[(Rec, bool)]) -> Vec<u8> {
-    use dss7_common::{build, set_word, Spec};
+    use dss7_common::{Spec, build, set_word};
     let b = build(&Spec {
         recs: recs
             .iter()

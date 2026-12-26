@@ -13,9 +13,9 @@ use std::path::{Path, PathBuf};
 
 use dss_core::dss6::write as w6;
 use dss_core::dss6::{DatasetIndex, DatasetOptions, Dss6File};
+use dss_core::dss7::Dss7File;
 use dss_core::dss7::ts::TsReadOptions;
 use dss_core::dss7::write::{self as w7, RtsInput, RtsValues, SyncMode, WriteOptions};
-use dss_core::dss7::Dss7File;
 use dss_core::time::ymd_to_julian;
 use dss_core::timeseries::TsValues;
 

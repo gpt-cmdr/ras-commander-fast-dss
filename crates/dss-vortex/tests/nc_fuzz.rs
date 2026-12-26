@@ -14,11 +14,13 @@ struct Limited;
 /// Largest request allowed.
 static LIMIT: AtomicUsize = AtomicUsize::new(usize::MAX);
 
+// SAFETY: forwards to `System` and returns null when a test limit is exceeded.
 unsafe impl GlobalAlloc for Limited {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         if layout.size() > LIMIT.load(Ordering::SeqCst) {
             return std::ptr::null_mut();
         }
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         unsafe { System.alloc(layout) }
     }
 
@@ -26,10 +28,12 @@ unsafe impl GlobalAlloc for Limited {
         if layout.size() > LIMIT.load(Ordering::SeqCst) {
             return std::ptr::null_mut();
         }
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         unsafe { System.alloc_zeroed(layout) }
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator.
         unsafe { System.dealloc(ptr, layout) }
     }
 
@@ -37,6 +41,7 @@ unsafe impl GlobalAlloc for Limited {
         if new_size > LIMIT.load(Ordering::SeqCst) {
             return std::ptr::null_mut();
         }
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator and `new_size` is valid.
         unsafe { System.realloc(ptr, layout, new_size) }
     }
 }

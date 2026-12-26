@@ -8,7 +8,7 @@
 
 use super::*;
 use dss_core::dss7::interval as iv;
-use dss_core::dss7::{ts as ts7, ChainState, Dss7EntryMeta, InfoProblem, TsInternalHeader};
+use dss_core::dss7::{ChainState, Dss7EntryMeta, InfoProblem, TsInternalHeader, ts as ts7};
 use dss_core::{CatalogEntry, Location, LocationSource};
 use std::collections::BTreeMap;
 
@@ -86,7 +86,9 @@ fn stored_header(bytes: &[u8], rec: &RecordRef) -> Option<TsInternalHeader> {
         .and_then(|b| usize::try_from(b).ok())?;
     let area = bytes.get(start..start.checked_add(n * 4)?)?;
     let words: Vec<i32> = area
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect();
     Some(TsInternalHeader::decode(&words))
@@ -249,7 +251,7 @@ impl DssBuffer {
         max_blocks: u64,
         max_rows: u64,
     ) -> ReadResult<()> {
-        use dss6::interval::{parse_e_part, regular_block_for, BlockSpan, EPart};
+        use dss6::interval::{BlockSpan, EPart, parse_e_part, regular_block_for};
         let parts: Vec<&[u8]> = pathname.split(|&c| c == b'/').collect();
         if parts.len() != 8 || is_pattern_d(parts[4]) {
             return Ok(());
@@ -417,18 +419,18 @@ impl DssBuffer {
             let mut block_parts = canon.clone();
             block_parts[4] = d.as_bytes();
             let path = block_parts.join(&b'/');
-            if let Ok(Some(r)) = file.lookup(&path) {
-                if record_is_ts(r.record_type) {
-                    let h = stored_header(bytes.as_ref(), &r).unwrap_or_default();
-                    shape.add(&h, record_is_profile(r.record_type));
-                    stored = stored.saturating_add(r.info.number_data.max(0));
-                    let first = found.take().map(|f| f.0);
-                    found = Some((
-                        first.unwrap_or_else(|| r.pathname.clone()),
-                        r.record_type,
-                        h.profile_depths,
-                    ));
-                }
+            if let Ok(Some(r)) = file.lookup(&path)
+                && record_is_ts(r.record_type)
+            {
+                let h = stored_header(bytes.as_ref(), &r).unwrap_or_default();
+                shape.add(&h, record_is_profile(r.record_type));
+                stored = stored.saturating_add(r.info.number_data.max(0));
+                let first = found.take().map(|f| f.0);
+                found = Some((
+                    first.unwrap_or_else(|| r.pathname.clone()),
+                    r.record_type,
+                    h.profile_depths,
+                ));
             }
             let next = iv::increment_block(j, block);
             if next <= j {
@@ -481,13 +483,13 @@ impl DssBuffer {
         max_blocks: u64,
         max_cells: u64,
     ) -> ReadResult<ProfileData> {
-        if let Some((s, e)) = window {
-            if e < s {
-                return Err(ReadError::new(
-                    ErrorKind::InvalidArgument,
-                    "time window end is before its start",
-                ));
-            }
+        if let Some((s, e)) = window
+            && e < s
+        {
+            return Err(ReadError::new(
+                ErrorKind::InvalidArgument,
+                "time window end is before its start",
+            ));
         }
         if let Inner::V6 { .. } = self.inner {
             // heclib Public/ztsStore.c: "Profiles are not implemented in version 6". A DSS6
@@ -843,10 +845,9 @@ impl DssBuffer {
                     // `dss6::DatasetIndex::build`: live records of types 100-119.
                     if matches!(c.status[i], "live" | "alias")
                         && (100..120).contains(&c.record_type[i])
+                        && let Some(k) = key_without_d(&c.pathname[i])
                     {
-                        if let Some(k) = key_without_d(&c.pathname[i]) {
-                            m.entry(k).or_default().push(c.pathname[i].clone());
-                        }
+                        m.entry(k).or_default().push(c.pathname[i].clone());
                     }
                 }
             }
@@ -1049,7 +1050,7 @@ fn provenance7(
                 info_address == m.info_address
             }
             Err(dss7::Dss7Error::Io(io)) => {
-                return Err(ReadError::new(ErrorKind::Format, io.to_string()))
+                return Err(ReadError::new(ErrorKind::Format, io.to_string()));
             }
             Err(_) => false,
         };
@@ -1070,7 +1071,7 @@ fn provenance7(
                 info_detail = Some(problem.to_string());
             }
             Err(dss7::Dss7Error::Io(io)) => {
-                return Err(ReadError::new(ErrorKind::Format, io.to_string()))
+                return Err(ReadError::new(ErrorKind::Format, io.to_string()));
             }
             Err(other) => {
                 info_problem = Some("unreadable");
@@ -1129,7 +1130,7 @@ fn provenance6(
             Ok(Some(r)) => r.entry.entry_address == entry.entry_address,
             Ok(None) => false,
             Err(dss6::Dss6Error::Io(io)) => {
-                return Err(ReadError::new(ErrorKind::Format, io.to_string()))
+                return Err(ReadError::new(ErrorKind::Format, io.to_string()));
             }
             Err(_) => false,
         };
@@ -1153,7 +1154,7 @@ fn provenance6(
                 password_protected = file.is_record_denied(&info);
             }
             Err(dss6::Dss6Error::Io(io)) => {
-                return Err(ReadError::new(ErrorKind::Format, io.to_string()))
+                return Err(ReadError::new(ErrorKind::Format, io.to_string()));
             }
             Err(e @ (dss6::Dss6Error::OutOfBounds { .. } | dss6::Dss6Error::LockRecord { .. })) => {
                 info_problem = Some("out_of_bounds");

@@ -12,20 +12,16 @@
 
 mod dss7_common;
 
-use dss7_common::{build, set_word, Rec, Spec};
-use dss_core::dss7::{info::key, Dss7File};
+use dss_core::dss7::{Dss7File, info::key};
 use dss_core::timeseries::TsValues;
+use dss7_common::{Rec, Spec, build, set_word};
 use std::path::PathBuf;
 
 pub const PATH7: &str = "/P29/GAGE D7/FLOW/01JAN2000/1DAY/OBS/";
 const N: usize = 366;
 
 fn value(i: usize) -> f32 {
-    if i % 2 == 0 {
-        -901.0
-    } else {
-        -902.0
-    }
+    if i.is_multiple_of(2) { -901.0 } else { -902.0 }
 }
 
 fn file() -> Vec<u8> {

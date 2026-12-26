@@ -7,12 +7,12 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use super::engine::{
-    path_words, BIN, K_BINS, K_BNBLK, K_BNREM, K_BOVER, K_HASH, K_HUSED, K_MARK_NEW, K_MARK_OLD,
-    K_NRECS,
+    BIN, K_BINS, K_BNBLK, K_BNREM, K_BOVER, K_HASH, K_HUSED, K_MARK_NEW, K_MARK_OLD, K_NRECS,
+    path_words,
 };
 use super::io::Io;
 use super::{WriteError, WriteOptions};
-use crate::dss6::{zhash6, EOF_FLAG, NPERM};
+use crate::dss6::{EOF_FLAG, NPERM, zhash6};
 
 /// Findings of [`check_file6`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

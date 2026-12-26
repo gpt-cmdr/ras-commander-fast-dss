@@ -11,8 +11,8 @@ mod zarr_support;
 
 use dss_vortex::frame::FrameTime;
 use dss_vortex::import::{ImportError, ImportRequest, ImportedRecord, Selection};
-use dss_vortex::products::window::Accumulation;
 use dss_vortex::products::WindowRule;
+use dss_vortex::products::window::Accumulation;
 use dss_vortex::source::zarr::{self, StoreSelection, ZarrStore};
 use dss_vortex::warp::{Align, Method};
 use std::ops::ControlFlow;

@@ -1,5 +1,5 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 # The reader forks are path dependencies, not members: their own tests and dev-dependencies
 # (some of which build C) stay out of this workspace's lock file.
 exclude = ["vendor/hdf5-reader", "vendor/netcdf-reader"]
@@ -8,8 +8,8 @@ default-members = ["crates/dss-core"]
 
 [workspace.package]
 version = "0.3.0"
-edition = "2021"
-rust-version = "1.80"
+edition = "2024"
+rust-version = "1.88"
 license = "MIT"
 authors = ["William M. Katzenmeyer"]
 repository = "https://github.com/gpt-cmdr/ras-commander-fast-dss"
@@ -26,3 +26,19 @@ dss-vortex = { package = "ras-commander-fast-dss-vortex", version = "=0.3.0", pa
 # The warp fixture test covers 43.5 million cells; unoptimised it would take far too long.
 [profile.dev.package.ras-commander-fast-dss-vortex]
 opt-level = 3
+
+[profile.release]
+overflow-checks = true
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_unsafe_on_extern = "deny"
+redundant_lifetimes = "warn"
+unexpected_cfgs = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+manual_div_ceil = "warn"
+# Guard against accidental FMA / mul_add introduction in parity crates:
+imprecise_flops = "allow"
+suboptimal_flops = "allow"

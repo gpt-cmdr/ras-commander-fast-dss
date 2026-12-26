@@ -22,7 +22,7 @@
 //! statistics. `.stx` (statistics) and `.clr` (a colour table) change no cell and are not read.
 
 use super::raster::{
-    alloc_zeroed, geokeys, is_wkt1_crs, names, CrsStatus, Limits, ReadOptions, UnknownCrs,
+    CrsStatus, Limits, ReadOptions, UnknownCrs, alloc_zeroed, geokeys, is_wkt1_crs, names,
 };
 use crate::error::VortexError;
 use crate::frame::{Crs, DataType, FrameTime, GeoTransform, GridFrame, GridFrameParts, RowOrder};
@@ -216,13 +216,13 @@ fn parse_header(bytes: &[u8]) -> Result<Header, VortexError> {
                 return Err(refused(
                     "header",
                     "a PROJECTION key, which puts the CRS in the header; this reader takes a .prj",
-                ))
+                ));
             }
             _ => {
                 return Err(refused(
                     "header",
                     format!("key {} is not one GDAL's EHdr driver reads", tokens[0]),
-                ))
+                ));
             }
         }
     }
@@ -407,10 +407,10 @@ impl Xml<'_> {
 
     fn skip_prolog(&mut self) {
         self.skip_space();
-        if self.rest().starts_with("<?xml") {
-            if let Some(end) = self.rest().find("?>") {
-                self.at += end + 2;
-            }
+        if self.rest().starts_with("<?xml")
+            && let Some(end) = self.rest().find("?>")
+        {
+            self.at += end + 2;
         }
         self.skip_space();
     }
@@ -534,7 +534,7 @@ impl Xml<'_> {
 /// for the daily date and the monthly digits in the whole path). Where they give no variable and
 /// the name is PRISM's 2025 form, `AscDataReader`'s rule for that form applies; see [`BilNaming`].
 pub(crate) fn describe(file_name: &str) -> Result<(names::Described, BilNaming), VortexError> {
-    use names::{in_order, STATUS};
+    use names::{STATUS, in_order};
     let name = file_name.to_lowercase();
     const VARIABLES: [(&str, &str); 7] = [
         ("ppt", "precipitation"),
@@ -813,13 +813,13 @@ impl BilFile {
             (".prj", parts.prj),
             (".aux.xml", parts.aux_xml),
         ] {
-            if let Some(bytes) = bytes {
-                if bytes.len() as u64 > MAX_SIDECAR {
-                    return Err(refused(
-                        what,
-                        format!("{} bytes is over the limit of {MAX_SIDECAR}", bytes.len()),
-                    ));
-                }
+            if let Some(bytes) = bytes
+                && bytes.len() as u64 > MAX_SIDECAR
+            {
+                return Err(refused(
+                    what,
+                    format!("{} bytes is over the limit of {MAX_SIDECAR}", bytes.len()),
+                ));
             }
         }
         let h = parse_header(parts.hdr)?;
@@ -865,13 +865,13 @@ impl BilFile {
             ("BANDROWBYTES", h.band_row_bytes),
             ("TOTALROWBYTES", h.total_row_bytes),
         ] {
-            if let Some(v) = value {
-                if v != row_bytes {
-                    return Err(refused(
-                        "header",
-                        format!("{key} {v}, where GDAL reads rows of {row_bytes} bytes"),
-                    ));
-                }
+            if let Some(v) = value
+                && v != row_bytes
+            {
+                return Err(refused(
+                    "header",
+                    format!("{key} {v}, where GDAL reads rows of {row_bytes} bytes"),
+                ));
             }
         }
         let skip = h.skip.unwrap_or(0);
@@ -993,7 +993,7 @@ impl BilFile {
                     return Err(VortexError::Refused {
                         what: "BIL CRS".to_string(),
                         reason,
-                    })
+                    });
                 }
                 UnknownCrs::Undefined => (Crs::Undefined, CrsStatus::Unresolved { reason }),
             },

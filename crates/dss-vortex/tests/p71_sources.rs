@@ -2,7 +2,7 @@
 //! Vortex 1.1.0's and 0.13.3's reading of the same real public files (`fixtures/public/p71`; Vortex's
 //! reading is recorded in its `expected.json`).
 
-use dss_vortex::import::{open_source, OpenOptions};
+use dss_vortex::import::{OpenOptions, open_source};
 use dss_vortex::source::raster::{RasterFile, ReadOptions};
 use dss_vortex::source::snodas::{
     self, SnodasFile, SnodasGeoreference, SnodasOptions, SnodasTimes,
@@ -317,10 +317,9 @@ fn snodas_tar_gives_what_its_member_gives() {
             tar[..cut].to_vec(),
             SnodasOptions::default(),
             1 << 32,
-        ) {
-            if cut + 1100 > tar.len() {
-                let _ = f.frame("Sublimation of Blowing Snow");
-            }
+        ) && cut + 1100 > tar.len()
+        {
+            let _ = f.frame("Sublimation of Blowing Snow");
         }
     }
     assert_eq!(snodas::NCOLS * snodas::NROWS, 6935 * 3351);

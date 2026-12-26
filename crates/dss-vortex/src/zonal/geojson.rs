@@ -4,8 +4,8 @@
 //! Sources: RFC 8259, RFC 7946, and GDAL 3.2.1 `ogr/ogrsf_frmts/geojson/ogrgeojsonreader.cpp`, whose
 //! rules for a CRS are: a `crs` member names it; with none the layer is WGS84 in longitude, latitude.
 
-use super::geometry::{try_vec, Part, Pt};
-use super::{refused, ZoneLimits, ZoneRecord};
+use super::geometry::{Part, Pt, try_vec};
+use super::{ZoneLimits, ZoneRecord, refused};
 use crate::error::VortexError;
 
 // GeoJSON's own deepest legal nesting is well under this; collections add a few levels each.
@@ -125,10 +125,8 @@ impl Parser<'_> {
         }
         let text = std::str::from_utf8(&self.b[start..self.i])
             .map_err(|_| self.bad("malformed number"))?;
-        if integer {
-            if let Ok(v) = text.parse::<i64>() {
-                return Ok(J::Int(v));
-            }
+        if integer && let Ok(v) = text.parse::<i64>() {
+            return Ok(J::Int(v));
         }
         let v: f64 = text.parse().map_err(|_| self.bad("malformed number"))?;
         if !v.is_finite() {
@@ -425,7 +423,7 @@ fn parts_of(
             return Err(refused(
                 what,
                 format!("GeoJSON geometry type {other:?} is not known"),
-            ))
+            ));
         }
     }
     Ok(())
@@ -496,7 +494,7 @@ pub(super) fn read(
             return Err(refused(
                 what,
                 format!("it is not a FeatureCollection or Feature, so it has no field {field:?}"),
-            ))
+            ));
         }
     };
     if features.len() > limits.max_features {
@@ -538,7 +536,7 @@ pub(super) fn read(
                             _ => "an array or object",
                         }
                     ),
-                ))
+                ));
             }
         };
         let mut parts = Vec::new();

@@ -71,7 +71,9 @@ pub const REVIEWED: &[Reviewed] = &[
         checksum: "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
         purpose: "rustc version and target ABI cfgs",
         links: None,
-        spawns: Some("rustc for its version. Also freebsd-version and emcc -dumpversion, only on FreeBSD and Emscripten, which we do not ship; neither compiles"),
+        spawns: Some(
+            "rustc for its version. Also freebsd-version and emcc -dumpversion, only on FreeBSD and Emscripten, which we do not ship; neither compiles",
+        ),
         link_directives: None,
     },
     Reviewed {
@@ -152,8 +154,12 @@ pub const REVIEWED: &[Reviewed] = &[
         checksum: "99636d423fa2ca130fa5acde3059308006d46f98caac629418e53f7ebb1e9999",
         purpose: "Python interpreter configuration, rustc queries, Python linker configuration",
         links: None,
-        spawns: Some("the Python interpreter, to read its configuration, and rustc for its version"),
-        link_directives: Some("linker arguments for Python extension modules on macOS and Emscripten"),
+        spawns: Some(
+            "the Python interpreter, to read its configuration, and rustc for its version",
+        ),
+        link_directives: Some(
+            "linker arguments for Python extension modules on macOS and Emscripten",
+        ),
     },
     Reviewed {
         name: "pyo3-ffi",
@@ -162,7 +168,9 @@ pub const REVIEWED: &[Reviewed] = &[
         purpose: "Python ABI configuration and linking the existing Python library",
         links: Some("python"),
         spawns: None,
-        link_directives: Some("the Python library the wheel runs against; no native code is compiled"),
+        link_directives: Some(
+            "the Python library the wheel runs against; no native code is compiled",
+        ),
     },
     Reviewed {
         name: "pyo3-macros-backend",

@@ -18,12 +18,12 @@
 //!
 //! Files are opened read-only through `Dss7File::open`; nothing is written to them.
 
-use dss_core::dss7::{Dss7Error, Dss7File, Dss7Ts, TsError, TsReadOptions, TsWindow};
 use dss_core::TsValues;
+use dss_core::dss7::{Dss7Error, Dss7File, Dss7Ts, TsError, TsReadOptions, TsWindow};
 use std::collections::{BTreeMap, HashSet};
 use std::io::{BufWriter, Write};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 fn json_str(b: &[u8]) -> String {
@@ -115,7 +115,11 @@ impl Sink {
             json_str(r.ts.time_zone.as_deref().unwrap_or("").as_bytes()),
             m.time_granularity_seconds,
             m.julian_base_date,
-            if r.ts.quality.is_some() { m.quality_element_size } else { 0 },
+            if r.ts.quality.is_some() {
+                m.quality_element_size
+            } else {
+                0
+            },
             off,
             m.pattern,
             m.blocks_in_window,
@@ -288,7 +292,7 @@ fn corpus_one(id: &str, path: &str, max: usize) -> String {
                 "{{\"id\":{},\"open_error\":{}}}",
                 json_str(id.as_bytes()),
                 json_str(e.to_string().as_bytes())
-            )
+            );
         }
     };
     let paths = match ts_paths(&mut f) {
@@ -298,7 +302,7 @@ fn corpus_one(id: &str, path: &str, max: usize) -> String {
                 "{{\"id\":{},\"catalog_error\":{}}}",
                 json_str(id.as_bytes()),
                 json_str(e.to_string().as_bytes())
-            )
+            );
         }
     };
     let total = paths.len();
@@ -408,13 +412,15 @@ fn corpus(
     let outf = Mutex::new(BufWriter::new(std::fs::File::create(out)?));
     std::thread::scope(|s| {
         for _ in 0..threads.max(1) {
-            s.spawn(|| loop {
-                let k = next.fetch_add(1, Ordering::SeqCst);
-                let Some((id, path)) = jobs.get(k) else { break };
-                let line = corpus_one(id, path, max);
-                let mut o = outf.lock().unwrap();
-                let _ = writeln!(o, "{line}");
-                let _ = o.flush();
+            s.spawn(|| {
+                loop {
+                    let k = next.fetch_add(1, Ordering::SeqCst);
+                    let Some((id, path)) = jobs.get(k) else { break };
+                    let line = corpus_one(id, path, max);
+                    let mut o = outf.lock().unwrap();
+                    let _ = writeln!(o, "{line}");
+                    let _ = o.flush();
+                }
             });
         }
     });
@@ -519,7 +525,11 @@ fn dates(file: &str) -> Result<(), Box<dyn std::error::Error>> {
         .iter()
         .map(|(k, v)| format!("{}:{v}", json_str(k.as_bytes())))
         .collect();
-    println!("{{\"fver\":{},\"checked\":{n},\"first_ok\":{first_ok},\"last_ok\":{last_ok},\"no_valid\":{no_valid},\"other\":{{{}}}}}", f.header().fver, kj.join(","));
+    println!(
+        "{{\"fver\":{},\"checked\":{n},\"first_ok\":{first_ok},\"last_ok\":{last_ok},\"no_valid\":{no_valid},\"other\":{{{}}}}}",
+        f.header().fver,
+        kj.join(",")
+    );
     Ok(())
 }
 

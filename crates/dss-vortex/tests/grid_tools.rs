@@ -4,20 +4,20 @@
 //! behaviour we did not implement. The second compares `fixtures/public/vortex_p53/expected.json`,
 //! which holds what Vortex 1.1.0 wrote from its own test resources.
 
-use dss_core::dss6::write::{create_dss6, write_grid6};
 use dss_core::dss6::Dss6File;
-use dss_core::dss7::write::{
-    create_dss7, write_grid, AlbersParameters, FaultPoint, GridProjection, SpecifiedReference,
-    WriteOptions, WriteStep,
-};
+use dss_core::dss6::write::{create_dss6, write_grid6};
 use dss_core::dss7::Dss7File;
+use dss_core::dss7::write::{
+    AlbersParameters, FaultPoint, GridProjection, SpecifiedReference, WriteOptions, WriteStep,
+    create_dss7, write_grid,
+};
 use dss_core::grid::Grid;
-use dss_core::grid_write::{GridCompression, GridInput, GRID_NODATA, INST_VAL, PER_AVER, PER_CUM};
+use dss_core::grid_write::{GRID_NODATA, GridCompression, GridInput, INST_VAL, PER_AVER, PER_CUM};
 use dss_vortex::crs::Envelope;
 use dss_vortex::grid_tools::java_order::hash_set_order;
 use dss_vortex::grid_tools::{
-    calculate, calculate_raster, clip, normalize, sanitize, ClipBounds, ClipRequest,
-    NormalizeRequest, Operation, OutputOptions, RasterRequest, Thresholds,
+    ClipBounds, ClipRequest, NormalizeRequest, Operation, OutputOptions, RasterRequest, Thresholds,
+    calculate, calculate_raster, clip, normalize, sanitize,
 };
 use dss_vortex::import::{Failure, ImportError};
 use dss_vortex::warp::{Align, Method};
@@ -1234,9 +1234,11 @@ fn the_fixture_comparison_can_fail() {
     let mut one_bit = good.clone();
     let g = one_bit.values_mut().next().unwrap();
     g.data[0] = f32::from_bits(g.data[0].to_bits() ^ 1);
-    assert!(differences(case, &one_bit)
-        .iter()
-        .any(|p| p.contains("cells differ")));
+    assert!(
+        differences(case, &one_bit)
+            .iter()
+            .any(|p| p.contains("cells differ"))
+    );
     // A missing record, an extra one, short cells, and a case listing nothing.
     let mut less = good.clone();
     less.pop_first();
@@ -1244,19 +1246,25 @@ fn the_fixture_comparison_can_fail() {
     let mut more = good.clone();
     let any = more.values().next().unwrap().clone();
     more.insert("/EXTRA/".into(), any);
-    assert!(differences(case, &more)
-        .iter()
-        .any(|p| p.contains("records for")));
+    assert!(
+        differences(case, &more)
+            .iter()
+            .any(|p| p.contains("records for"))
+    );
     let mut short = good.clone();
     short.values_mut().next().unwrap().data.pop();
-    assert!(differences(case, &short)
-        .iter()
-        .any(|p| p.contains("cells")));
+    assert!(
+        differences(case, &short)
+            .iter()
+            .any(|p| p.contains("cells"))
+    );
     let mut none = case.clone();
     none["records"] = Value::Array(Vec::new());
-    assert!(differences(&none, &BTreeMap::new())
-        .iter()
-        .any(|p| p.contains("lists no record")));
+    assert!(
+        differences(&none, &BTreeMap::new())
+            .iter()
+            .any(|p| p.contains("lists no record"))
+    );
     // Metadata: units, type, place, each statistic.
     for change in [
         (|g: &mut Grid| g.data_units = "IN".into()) as fn(&mut Grid),

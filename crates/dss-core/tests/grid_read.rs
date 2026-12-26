@@ -5,7 +5,7 @@ mod dss7_common;
 #[path = "dss6_ts_support/mod.rs"]
 mod v6;
 
-use dss_core::{dss6::Dss6File, dss7::Dss7File, GridError, GridReadOptions, GRID_UNDEFINED};
+use dss_core::{GRID_UNDEFINED, GridError, GridReadOptions, dss6::Dss6File, dss7::Dss7File};
 const PATH: &str = "/PUBLIC/GRID/PRECIP/01JAN2020:2300/01JAN2020:2400/TEST/";
 
 fn bits(v: f32) -> i32 {
@@ -17,7 +17,9 @@ fn raw(words: &[i32]) -> Vec<u8> {
 fn pack(bytes: &[u8]) -> Vec<i32> {
     let mut b = bytes.to_vec();
     b.resize(b.len().div_ceil(4) * 4, 0);
-    b.chunks_exact(4)
+    b.as_chunks::<4>()
+        .0
+        .iter()
         .map(|v| i32::from_le_bytes([v[0], v[1], v[2], v[3]]))
         .collect()
 }
@@ -99,7 +101,7 @@ fn file6(rt: i32, h: Vec<i32>, data: Vec<u8>) -> Vec<u8> {
     f.finish()
 }
 fn file7(rt: i32, h: &[i32], data: &[u8], modern: bool) -> Vec<u8> {
-    use dss7_common::{build, set_word, Rec, Spec};
+    use dss7_common::{Rec, Spec, build, set_word};
     let b = build(&Spec {
         recs: vec![Rec::live(PATH, rt)],
         ..Default::default()
@@ -306,34 +308,42 @@ fn raw_cells_and_typed_failures() {
 fn corrupt_streams_runs_truncations_and_bombs_are_errors() {
     let bomb = miniz_oxide::deflate::compress_to_vec_zlib(&vec![0; 1_000_000], 6);
     let bytes = file7(430, &modern(26, bomb.len()), &bomb, true);
-    assert!(Dss7File::from_bytes(&bytes)
-        .unwrap()
-        .read_grid(PATH.as_bytes())
-        .is_err());
+    assert!(
+        Dss7File::from_bytes(&bytes)
+            .unwrap()
+            .read_grid(PATH.as_bytes())
+            .is_err()
+    );
     for token in [0x8000, 0x8004, 0xc004] {
         let data = raw(&[(token as u32).wrapping_shl(16) as i32]);
         let bytes = file6(410, legacy(410, 101001, 2), data);
-        assert!(Dss6File::from_bytes(&bytes)
-            .unwrap()
-            .read_grid(PATH.as_bytes())
-            .is_err());
+        assert!(
+            Dss6File::from_bytes(&bytes)
+                .unwrap()
+                .read_grid(PATH.as_bytes())
+                .is_err()
+        );
     }
     let z = miniz_oxide::deflate::compress_to_vec_zlib(&raw(&[0; 4]), 6);
     for end in 0..z.len() {
         let bytes = file7(430, &modern(26, end), &z[..end], true);
-        assert!(Dss7File::from_bytes(&bytes)
-            .unwrap()
-            .read_grid(PATH.as_bytes())
-            .is_err());
+        assert!(
+            Dss7File::from_bytes(&bytes)
+                .unwrap()
+                .read_grid(PATH.as_bytes())
+                .is_err()
+        );
     }
     let mut corrupt = z.clone();
     let last = corrupt.len() - 1;
     corrupt[last] ^= 1;
     let bytes = file7(430, &modern(26, corrupt.len()), &corrupt, true);
-    assert!(Dss7File::from_bytes(&bytes)
-        .unwrap()
-        .read_grid(PATH.as_bytes())
-        .is_err());
+    assert!(
+        Dss7File::from_bytes(&bytes)
+            .unwrap()
+            .read_grid(PATH.as_bytes())
+            .is_err()
+    );
 }
 
 #[test]
@@ -521,7 +531,7 @@ fn fx_file6(recs: &[FxGrid]) -> Vec<u8> {
 }
 
 fn fx_file7(recs: &[FxGrid]) -> Vec<u8> {
-    use dss7_common::{build, set_word, Rec, Spec};
+    use dss7_common::{Rec, Spec, build, set_word};
     let b = build(&Spec {
         recs: recs.iter().map(|r| Rec::live(r.path, r.rt)).collect(),
         ..Default::default()

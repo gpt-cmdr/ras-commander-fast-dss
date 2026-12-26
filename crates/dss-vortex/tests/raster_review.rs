@@ -2,7 +2,7 @@
 //! API. The crafted files state things GDAL's own writers do not, so they are built here byte
 //! by byte.
 
-use dss_vortex::sink_raster::{write_asc, write_geotiff, AscOptions, TiffOptions};
+use dss_vortex::sink_raster::{AscOptions, TiffOptions, write_asc, write_geotiff};
 use dss_vortex::source::raster::{CrsStatus, RasterFile, ReadOptions, UnknownCrs};
 use dss_vortex::{
     Crs, DataType, FrameTime, GeoTransform, GridFrame, GridFrameParts, NamedCrs, RowOrder,
@@ -690,13 +690,15 @@ fn an_ellipsoid_alone_does_not_name_a_datum() {
         )],
     );
     assert!(read(&named).is_ok());
-    assert!(read(&[
-        (MODEL, V::S(2)),
-        (GEOG, V::S(USER)),
-        (GEOG_A, V::D(6371000.0)),
-        (GEOG_B, V::D(6371000.0))
-    ])
-    .is_ok());
+    assert!(
+        read(&[
+            (MODEL, V::S(2)),
+            (GEOG, V::S(USER)),
+            (GEOG_A, V::D(6371000.0)),
+            (GEOG_B, V::D(6371000.0))
+        ])
+        .is_ok()
+    );
     refused(
         "a code and a citation for another datum",
         &[

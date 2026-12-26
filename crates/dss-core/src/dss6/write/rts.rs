@@ -21,15 +21,15 @@
 //!   blank time-zone name, zero coordinates.
 
 use super::engine::{
-    blank_padded, keep_metadata, Engine, Existing, Found, Lookup, Record6, I_COMP, I_LNDA, I_NUHE,
-    I_PREC, I_QUAL, I_TYPE,
+    Engine, Existing, Found, I_COMP, I_LNDA, I_NUHE, I_PREC, I_QUAL, I_TYPE, Lookup, Record6,
+    blank_padded, keep_metadata,
 };
 use super::path::{self, Path6};
 use super::{BlockReport, RtsInput, RtsValues, WriteError};
 use crate::dss6::compress;
 use crate::dss6::interval::{
-    apply_offset, block_start_ymd, datcln, idaywk, inctim, iymdjl, jliymd, next_block_ymd, nopers,
-    regular_block, time_offset, KVERNO_6I,
+    KVERNO_6I, apply_offset, block_start_ymd, datcln, idaywk, inctim, iymdjl, jliymd,
+    next_block_ymd, nopers, regular_block, time_offset,
 };
 
 /// Most values one write takes (the same bound as dataset reads).
@@ -144,13 +144,13 @@ pub(super) fn plan(input: &RtsInput) -> Result<Plan, WriteError> {
             "number of values must be 1..={MAX_VALUES}"
         )));
     }
-    if let Some(q) = input.quality {
-        if q.len() != n {
-            return Err(bad_input(format!(
-                "{} quality flags for {n} values",
-                q.len()
-            )));
-        }
+    if let Some(q) = input.quality
+        && q.len() != n
+    {
+        return Err(bad_input(format!(
+            "{} quality flags for {n} values",
+            q.len()
+        )));
     }
     path::check_string("units", input.units)?;
     path::check_string("data type", input.data_type)?;
@@ -303,7 +303,7 @@ pub(super) fn internal_header(offset: i64, units: &[u8], data_type: &[u8]) -> Ve
     ih.extend(blank_padded(data_type, 2));
     ih.push(-1); // IWTZONE, zsrtsi6.f line 876; default -1, zinit6.f line 929
     ih.extend(blank_padded(b"", 6)); // CWTZONE, 24 blanks
-    ih.extend(std::iter::repeat(0).take(12));
+    ih.extend(std::iter::repeat_n(0, 12));
     ih
 }
 
@@ -460,13 +460,13 @@ fn build_block(
                     return Err(refuse_511(
                         &bp.pathname,
                         "quality cannot be added to a double record",
-                    ))
+                    ));
                 }
                 (false, true) => {
                     return Err(refuse_511(
                         &bp.pathname,
                         "the stored double record has quality and the write has none",
-                    ))
+                    ));
                 }
             };
             let q = match (lqual, sq) {

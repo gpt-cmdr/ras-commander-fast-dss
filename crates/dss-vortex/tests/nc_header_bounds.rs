@@ -32,12 +32,14 @@ fn removed(bytes: usize) {
     }
 }
 
+// SAFETY: forwards to `System` and returns null when a test ceiling is exceeded.
 unsafe impl GlobalAlloc for Recording {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         if layout.size() > CEILING.load(Ordering::SeqCst) {
             return std::ptr::null_mut();
         }
         added(layout.size());
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         unsafe { System.alloc(layout) }
     }
 
@@ -46,11 +48,13 @@ unsafe impl GlobalAlloc for Recording {
             return std::ptr::null_mut();
         }
         added(layout.size());
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         unsafe { System.alloc_zeroed(layout) }
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
         removed(layout.size());
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator.
         unsafe { System.dealloc(ptr, layout) }
     }
 
@@ -60,6 +64,7 @@ unsafe impl GlobalAlloc for Recording {
         }
         removed(layout.size());
         added(new_size);
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator and `new_size` is valid.
         unsafe { System.realloc(ptr, layout, new_size) }
     }
 }

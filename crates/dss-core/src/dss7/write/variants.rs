@@ -11,8 +11,8 @@
 //!
 //! Everything is in int32 words, as in HEC.
 
-use super::block::ih;
 use super::WriteError;
+use super::block::ih;
 
 /// Largest quality or integer-note element the writer stores, in words: what the engine's
 /// reader takes back (`dss7/ts.rs`). heclib has no limit ("should handle any reasonable

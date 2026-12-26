@@ -19,9 +19,9 @@
 
 mod dss7_common;
 
-use dss7_common::{build, get_word, set_word, Rec, Spec, HT};
-use dss_core::dss7::{CatalogOptions, ChainState, Dss7File};
 use dss_core::AnomalyKind;
+use dss_core::dss7::{CatalogOptions, ChainState, Dss7File};
+use dss7_common::{HT, Rec, Spec, build, get_word, set_word};
 
 const BS: i64 = 40;
 const MH: i64 = 8;

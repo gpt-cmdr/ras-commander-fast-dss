@@ -17,10 +17,10 @@
 
 use std::path::Path;
 
-use dss_core::dss6::write::{check_file6, create_dss6, write_pd6};
 use dss_core::dss6::Dss6File;
+use dss_core::dss6::write::{check_file6, create_dss6, write_pd6};
 use dss_core::dss7::write::{
-    create_dss7, write_pd, FaultPoint, PdArrays, PdInput, WriteOptions, WriteStep,
+    FaultPoint, PdArrays, PdInput, WriteOptions, WriteStep, create_dss7, write_pd,
 };
 
 fn step(s: &str) -> Option<WriteStep> {

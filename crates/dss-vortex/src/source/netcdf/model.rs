@@ -66,10 +66,10 @@ impl Model {
     fn name_empty_dimensions(&mut self) -> Result<(), VortexError> {
         let mut names: Vec<(usize, u64, String)> = Vec::new();
         for var in &self.vars {
-            if let [d] = var.dims.as_slice() {
-                if d.name.is_empty() {
-                    names.push((var.group, d.len, var.short.clone()));
-                }
+            if let [d] = var.dims.as_slice()
+                && d.name.is_empty()
+            {
+                names.push((var.group, d.len, var.short.clone()));
             }
         }
         let lookup = |group: usize, len: u64| -> Result<String, VortexError> {

@@ -37,7 +37,7 @@ pub fn location_pathname(pathname: &[u8]) -> Option<Vec<u8>> {
     let third = pathname
         .iter()
         .enumerate()
-        .filter(|(_, &b)| b == b'/')
+        .filter(|&(_, &b)| b == b'/')
         .nth(2)
         .map(|(i, _)| i)?;
     let mut out = pathname[..=third].to_vec();
@@ -584,7 +584,7 @@ mod tests {
 
     fn words(b: &[u8]) -> Vec<i32> {
         let mut b = b.to_vec();
-        while b.len() % 4 != 0 {
+        while !b.len().is_multiple_of(4) {
             b.push(b' ');
         }
         b.chunks(4)

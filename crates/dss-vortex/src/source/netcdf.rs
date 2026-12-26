@@ -26,12 +26,12 @@ use crate::{Crs, DataType, FrameTime, GeoTransform, GridFrame, GridFrameParts, R
 use axes::CoordSystems;
 use budget::Metered;
 use hdf5_reader::storage::{BytesStorage, DynStorage, FileStorage, Storage};
-use model::{attr_string, find_attr_ignore_case, string_attr, units, Model, Var};
+use model::{Model, Var, attr_string, find_attr_ignore_case, string_attr, units};
 use netcdf_reader::{
     NcFile, NcMetadataMode, NcOpenOptions, NcReadable, NcSliceInfo, NcSliceInfoElem, NcType,
 };
 use std::collections::HashMap;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use std::sync::Arc;
 pub use time::parse_time_cell_method;
@@ -859,15 +859,15 @@ impl<'a> Variable<'a> {
                 "not a grid: it has a dimension outside its grid axes",
             ));
         }
-        if let Some(t) = time_axis {
-            if model.vars[t].dims.len() != 1 {
-                return Err(refused(what(), "its time axis is not one-dimensional"));
-            }
+        if let Some(t) = time_axis
+            && model.vars[t].dims.len() != 1
+        {
+            return Err(refused(what(), "its time axis is not one-dimensional"));
         }
-        if let Some(t) = picked.time_offset {
-            if time_axis.is_none() || model.vars[t].dims.len() != 1 {
-                return Err(refused(what(), "forecast-period axes have no sample here"));
-            }
+        if let Some(t) = picked.time_offset
+            && (time_axis.is_none() || model.vars[t].dims.len() != 1)
+        {
+            return Err(refused(what(), "forecast-period axes have no sample here"));
         }
 
         // Which dimension is which. GeoGrid's constructor, by name.
@@ -1281,7 +1281,7 @@ impl NetcdfFile {
                     return Err(refused(
                         what(),
                         format!("units {other:?} have no sample here"),
-                    ))
+                    ));
                 }
             };
             if factor != 1.0 {

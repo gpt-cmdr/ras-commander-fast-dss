@@ -9,10 +9,10 @@
 mod dss6_ts_support;
 mod dss7_common;
 
-use dss6_ts_support::{f32w, f64w, rts_header, secs, ts_file, Payload, Rec};
-use dss_core::dss6::{DatasetOptions, Dss6File, TsLayout};
-use dss_core::dss7::{info::key, Dss7File, TsReadOptions};
 use dss_core::TsValues;
+use dss_core::dss6::{DatasetOptions, Dss6File, TsLayout};
+use dss_core::dss7::{Dss7File, TsReadOptions, info::key};
+use dss6_ts_support::{Payload, Rec, f32w, f64w, rts_header, secs, ts_file};
 
 const PATTERN: &str = "/A/B/FLOW/TS-PATTERN/1HOUR/PAT/";
 const ORDINARY: [&str; 2] = [
@@ -110,7 +110,7 @@ fn synthetic6() -> Vec<u8> {
 }
 
 fn synthetic7() -> Vec<u8> {
-    use dss7_common::{build, set_word, Rec, Spec};
+    use dss7_common::{Rec, Spec, build, set_word};
     let mut loc = Rec::live("/X/X/Location Info////", 20);
     loc.path = LOCATION7.to_vec();
     let built = build(&Spec {
@@ -205,10 +205,11 @@ fn synthetic_python_fixtures() {
     assert_eq!(loc.vertical_datum_code, 2);
     assert_eq!(loc.time_zone_name.as_deref(), Some("UTC"));
     assert_eq!(loc.supplemental_vertical_datum().as_deref(), Some("NGVD29"));
-    assert!(f7
-        .read_associated_location(b"/P15 LOC/GAGE \xC9/FLOW/01JAN2000/1HOUR/OBS/")
-        .unwrap()
-        .is_some());
+    assert!(
+        f7.read_associated_location(b"/P15 LOC/GAGE \xC9/FLOW/01JAN2000/1HOUR/OBS/")
+            .unwrap()
+            .is_some()
+    );
     for (path, c, d) in location_blocks6() {
         let r = f6.read_ts_record(&path).unwrap();
         assert_eq!(r.coordinates, Some(c));
@@ -244,10 +245,11 @@ fn dss6_seconds_window_rounds_both_bounds_forward() {
             .unwrap();
         assert_eq!(d.series.times, expected);
     }
-    assert!(f
-        .read_ts_dataset(
+    assert!(
+        f.read_ts_dataset(
             ORDINARY[0].as_bytes(),
             &DatasetOptions::window(base + 2, base + 1)
         )
-        .is_err());
+        .is_err()
+    );
 }

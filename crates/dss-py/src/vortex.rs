@@ -5,14 +5,14 @@
 //! for its call only. Errors use the classes in `ras_commander_fast_dss.exceptions`, with `phase`,
 //! `input`, `variable`, `frame` and `completed` set on the exception.
 
-use super::{ctx, write_err, BindErr, DssError, DssFormatError, DssUnsupportedRecordError};
+use super::{BindErr, DssError, DssFormatError, DssUnsupportedRecordError, ctx, write_err};
 use dss_vortex::import::{
     self, ArrayInput, Bounds, Duplicates, Failure, ImportError, ImportParts, ImportRequest,
     ImportedRecord, Product, Progress, Selection,
 };
 use dss_vortex::import_netcdf::{NetcdfOptions, StopHandle};
-use dss_vortex::products::window::Accumulation;
 use dss_vortex::products::WindowRule;
+use dss_vortex::products::window::Accumulation;
 use dss_vortex::source::snodas::{SnodasGeoreference, SnodasOptions, SnodasTimes};
 use dss_vortex::warp::{Align, Method};
 use dss_vortex::{Crs, DataType, FrameTime, GeoTransform, NamedCrs, VortexError};
@@ -42,7 +42,7 @@ pub(super) fn data_type_of(text: Option<&str>) -> PyResult<Option<DataType>> {
         Some(other) => {
             return Err(PyValueError::new_err(format!(
                 "data_type must be PER-AVER, PER-CUM, INST-VAL or INST-CUM, not {other:?}"
-            )))
+            )));
         }
     })
 }
@@ -189,7 +189,7 @@ pub(super) fn options(
         (Some(_), Some(_)) => {
             return Err(PyValueError::new_err(
                 "give an envelope or a shapefile, not both",
-            ))
+            ));
         }
         (Some((min_x, min_y, max_x, max_y)), None) => Bounds::Envelope {
             envelope: dss_vortex::crs::Envelope {
@@ -210,7 +210,7 @@ pub(super) fn options(
         other => {
             return Err(PyValueError::new_err(format!(
                 "method must be near, bilinear or average, not {other:?}"
-            )))
+            )));
         }
     };
     let align = match align {
@@ -221,7 +221,7 @@ pub(super) fn options(
         other => {
             return Err(PyValueError::new_err(format!(
                 "align must be \"refuse\", \"snap_out\" or \"vortex\", not {other:?}"
-            )))
+            )));
         }
     };
     let window_rule = match window_rule {
@@ -236,7 +236,7 @@ pub(super) fn options(
                 return Err(PyValueError::new_err(format!(
                     "window_rule must be \"refuse\", \"vortex\" or \"accumulation:<duration>\", \
                      with a duration of 15M, 01H, 03H, 06H, 12H, 24H, 48H or 72H, not {other:?}"
-                )))
+                )));
             }
         },
     };
@@ -246,7 +246,7 @@ pub(super) fn options(
         other => {
             return Err(PyValueError::new_err(format!(
                 "duplicates must be \"refuse\" or \"last\", not {other:?}"
-            )))
+            )));
         }
     };
     Ok(Options {
@@ -463,12 +463,12 @@ fn import_gridded<'py>(
         (None, Some(other)) => {
             return Err(PyValueError::new_err(format!(
                 "product must be mrms_qpe or total_precipitation, not {other:?}"
-            )))
+            )));
         }
         _ => {
             return Err(PyValueError::new_err(
                 "give exactly one of variable, product",
-            ))
+            ));
         }
     };
     let o = options(
@@ -525,7 +525,7 @@ fn snodas_options(times: &str, georeference: &str) -> PyResult<SnodasOptions> {
         other => {
             return Err(PyValueError::new_err(format!(
                 "snodas_times must be \"header\", \"vortex\" or \"header_as_stated\", not {other:?}"
-            )))
+            )));
         }
     };
     let georeference = match georeference {
@@ -534,7 +534,7 @@ fn snodas_options(times: &str, georeference: &str) -> PyResult<SnodasOptions> {
         other => {
             return Err(PyValueError::new_err(format!(
                 "snodas_georeference must be \"vortex\" or \"header\", not {other:?}"
-            )))
+            )));
         }
     };
     Ok(SnodasOptions {

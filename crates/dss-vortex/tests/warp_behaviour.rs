@@ -1,12 +1,12 @@
 //! Warp rules that need no oracle: refusals, the nodata rules, streaming and thread independence.
 //! Values against Vortex are in `warp_fixture.rs`.
 
+use dss_vortex::VortexError;
 use dss_vortex::crs::{CrsDef, Envelope};
 use dss_vortex::frame::{
     Crs, DataType, FrameTime, GeoTransform, GridFrame, GridFrameParts, NamedCrs, RowOrder,
 };
 use dss_vortex::warp::{Align, Method, SourceGrid, WarpEnvelope, WarpLimits, WarpPlan, WarpSpec};
-use dss_vortex::VortexError;
 
 const NX: usize = 300;
 const NY: usize = 200;

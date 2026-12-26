@@ -10,7 +10,7 @@
 use super::{decode_error, refused};
 use crate::error::VortexError;
 use std::io::Read;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// What compresses an array's chunks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -104,7 +104,7 @@ fn read_exactly(mut stream: impl Read, expected: usize, what: &str) -> Result<Ve
             Ok(0) => {
                 return Err(format!(
                     "the {what} stream ends after {filled} of the chunk's {expected} bytes"
-                ))
+                ));
             }
             Ok(n) => filled += n,
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
@@ -119,7 +119,7 @@ fn read_exactly(mut stream: impl Read, expected: usize, what: &str) -> Result<Ve
             Ok(_) => {
                 return Err(format!(
                     "the {what} stream holds more than the chunk's {expected} bytes"
-                ))
+                ));
             }
             Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
             Err(e) => return Err(format!("the {what} stream is damaged: {e}")),
@@ -135,12 +135,12 @@ const ZSTD_WINDOW_ALLOWANCE: u64 = 8 << 20;
 
 fn zstd(stored: &[u8], expected: usize) -> Result<Vec<u8>, String> {
     let (window, stated) = zstd_header(stored)?;
-    if let Some(stated) = stated {
-        if stated != expected as u64 {
-            return Err(format!(
-                "the Zstandard frame states {stated} bytes, and the chunk has {expected}"
-            ));
-        }
+    if let Some(stated) = stated
+        && stated != expected as u64
+    {
+        return Err(format!(
+            "the Zstandard frame states {stated} bytes, and the chunk has {expected}"
+        ));
     }
     // A window is what the decoder keeps to copy from, and `ruzstd` reserves it whole when a frame
     // begins (`DecodeBuffer::reset`), growing by doubling. A real encoder's window is its level's,
@@ -315,7 +315,7 @@ mod tests {
 
     #[test]
     fn deflate_streams_decode_to_their_chunk_only() {
-        use flate2::{write::GzEncoder, write::ZlibEncoder, Compression};
+        use flate2::{Compression, write::GzEncoder, write::ZlibEncoder};
         use std::io::Write;
         let data = vec![7u8; 1000];
         let mut z = ZlibEncoder::new(Vec::new(), Compression::default());

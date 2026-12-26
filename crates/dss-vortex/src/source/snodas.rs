@@ -149,11 +149,7 @@ pub struct SnodasOptions {
 impl SnodasOptions {
     /// The marker the frames carry: -9999, or NaN for the test-only Vortex reproduction.
     pub fn marker(&self) -> f32 {
-        if self.vortex_nodata {
-            f32::NAN
-        } else {
-            NODATA
-        }
+        if self.vortex_nodata { f32::NAN } else { NODATA }
     }
 }
 
@@ -213,7 +209,7 @@ pub fn product(dat_name: &str) -> Result<Product, VortexError> {
             return Err(refused(
                 format!("product {product}"),
                 "not one Vortex names (\"Error: Invalid product code\")",
-            ))
+            ));
         }
     };
     let units = match product {
@@ -618,35 +614,35 @@ impl Grid {
                 // A historical NOHRSC header convention: read as the
                 // header declares it, for files dated before the convention ended, and refused
                 // from then on.
-                if let Some(old) = Historical::of(p) {
-                    if (h.start, h.stop) == old.period(six) {
-                        if six.0 < old.ended() {
-                            return Ok((
-                                FrameTime::Period {
-                                    start: h.start,
-                                    end: h.stop,
-                                },
-                                DataType::PerCum,
-                            ));
-                        }
-                        return Err(refused(
-                            &self.dat_name,
-                            format!(
-                                "product {} ({}) has a header stating {} to {}, the historical \
+                if let Some(old) = Historical::of(p)
+                    && (h.start, h.stop) == old.period(six)
+                {
+                    if six.0 < old.ended() {
+                        return Ok((
+                            FrameTime::Period {
+                                start: h.start,
+                                end: h.stop,
+                            },
+                            DataType::PerCum,
+                        ));
+                    }
+                    return Err(refused(
+                        &self.dat_name,
+                        format!(
+                            "product {} ({}) has a header stating {} to {}, the historical \
                                  NOHRSC {} convention, which NOHRSC used only for files dated \
                                  before {}, where its file name means {} to {} (snodas_times=\"header\", the default); \
                                  {EXPLICIT}",
-                                p.code,
-                                p.name,
-                                show(h.start),
-                                show(h.stop),
-                                old.what(),
-                                old.ended_text(),
-                                show(want_start),
-                                show(want_stop)
-                            ),
-                        ));
-                    }
+                            p.code,
+                            p.name,
+                            show(h.start),
+                            show(h.stop),
+                            old.what(),
+                            old.ended_text(),
+                            show(want_start),
+                            show(want_stop)
+                        ),
+                    ));
                 }
                 Err(refused(
                     &self.dat_name,
@@ -1046,11 +1042,12 @@ mod tests {
         assert_eq!(t.origin_x, -124.73333333);
         assert_eq!(t.dx, (-66.94166667 - -124.73333333) / 6935.0);
         assert_eq!(t.dy, (24.95 - 52.875) / 3351.0);
-        assert!(g
-            .time(SnodasOptions {
+        assert!(
+            g.time(SnodasOptions {
                 times: SnodasTimes::Header,
                 ..Default::default()
             })
-            .is_err());
+            .is_err()
+        );
     }
 }

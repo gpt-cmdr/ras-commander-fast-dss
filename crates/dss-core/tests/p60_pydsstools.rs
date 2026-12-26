@@ -15,14 +15,14 @@
 
 use std::path::{Path, PathBuf};
 
-use dss_core::dss6::write::{create_dss6, write_grid6};
 use dss_core::dss6::Dss6File;
-use dss_core::dss7::write::{
-    create_dss7, write_grid, AlbersParameters, GridCompression, GridInput, GridProjection,
-    SpecifiedReference, WriteOptions,
-};
+use dss_core::dss6::write::{create_dss6, write_grid6};
 use dss_core::dss7::Dss7File;
-use dss_core::{Grid, GridType, GRID_UNDEFINED};
+use dss_core::dss7::write::{
+    AlbersParameters, GridCompression, GridInput, GridProjection, SpecifiedReference, WriteOptions,
+    create_dss7, write_grid,
+};
+use dss_core::{GRID_UNDEFINED, Grid, GridType};
 
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

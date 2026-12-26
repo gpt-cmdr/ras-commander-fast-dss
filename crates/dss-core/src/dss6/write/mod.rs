@@ -53,14 +53,14 @@ mod rts;
 use std::fs::{File, OpenOptions};
 use std::path::Path;
 
-pub use crate::dss7::write::{
-    sync_path, BlockOutcome, BlockReport, FaultPoint, RtsInput, RtsValues, SyncMode, WriteError,
-    WriteOptions, WriteReport, WriteStep,
-};
 pub use crate::dss7::write::{BatchReport, PatternInput, PdArrays, PdInput};
-pub use check::{check_file6, CheckReport};
-pub use location::{write_location6, write_location6_to, MAX_SUPPLEMENTAL_BYTES6};
-pub use path::{irregular_e_part6, regular_e_part6, MAX_UNITS_TYPE_CHARS};
+pub use crate::dss7::write::{
+    BlockOutcome, BlockReport, FaultPoint, RtsInput, RtsValues, SyncMode, WriteError, WriteOptions,
+    WriteReport, WriteStep, sync_path,
+};
+pub use check::{CheckReport, check_file6};
+pub use location::{MAX_SUPPLEMENTAL_BYTES6, write_location6, write_location6_to};
+pub use path::{MAX_UNITS_TYPE_CHARS, irregular_e_part6, regular_e_part6};
 pub use pd::{MAX_CURVES6, MAX_LABEL_CHARS6};
 
 /// Program name stored in `KIPROG` (6 characters, `zinit6.f` line 286 `NPROGC = 6`) of
@@ -335,7 +335,7 @@ pub fn write_batch6_to(
                 return Ok(BatchReport {
                     reports: Vec::new(),
                     failed: Some((i, e)),
-                })
+                });
             }
         }
     }

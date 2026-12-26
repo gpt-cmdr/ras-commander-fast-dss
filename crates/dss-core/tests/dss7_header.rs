@@ -2,8 +2,8 @@
 
 mod dss7_common;
 
-use dss7_common::{build, get_word, set_word, standard_spec};
 use dss_core::dss7::{Dss7Error, Dss7File};
+use dss7_common::{build, get_word, set_word, standard_spec};
 
 fn base() -> Vec<u8> {
     build(&standard_spec()).bytes

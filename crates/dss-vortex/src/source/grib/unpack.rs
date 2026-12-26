@@ -9,11 +9,11 @@
 //! Hostile input gets a typed error. Cell counts are bounded by [`Limits`] before allocating, and
 //! every group table is bounded by the bits present or the points declared.
 
-use super::jpeg2000_budget;
-use super::numbers::{int4, pow10_f32, pow2_f32};
 use super::Limits;
+use super::jpeg2000_budget;
+use super::numbers::{int4, pow2_f32, pow10_f32};
 use crate::error::VortexError;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// Section 5, as `Grib2Drs` reads it.
 #[derive(Debug, Clone)]
@@ -251,7 +251,7 @@ pub(super) fn unpack(inputs: &Inputs, limits: &Limits) -> Result<Vec<f32>, Vorte
         other => {
             return Err(refused(format!(
                 "bitmap indicator {other} refers to a predefined bitmap"
-            )))
+            )));
         }
     };
 

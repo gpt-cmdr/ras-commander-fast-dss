@@ -79,11 +79,7 @@ pub fn asin(x: f64) -> f64 {
     } else {
         fma(y, u, y)
     };
-    if xneg {
-        -v
-    } else {
-        v
-    }
+    if xneg { -v } else { v }
 }
 
 /// Arc tangent.
@@ -132,11 +128,7 @@ pub fn atan(x_in: f64) -> f64 {
     den = fma(den, s, 0.804893761597637733e0);
     let q = (x * s * num) / den;
     let z = chi - ((q - clo) - x);
-    if xneg {
-        -z
-    } else {
-        z
-    }
+    if xneg { -z } else { z }
 }
 
 /// `scaleDouble_2` from `libm_inlines_amd.h`, for the range the callers reach.

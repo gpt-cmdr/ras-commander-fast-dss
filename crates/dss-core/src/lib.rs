@@ -20,10 +20,10 @@ pub mod dss6;
 pub mod dss7;
 
 pub use catalog::{AnomalyKind, Catalog, CatalogAnomaly, CatalogEntry, RecordStatus};
-pub use grid::{AlbersProjection, Grid, GridError, GridReadOptions, GridType, GRID_UNDEFINED};
+pub use grid::{AlbersProjection, GRID_UNDEFINED, Grid, GridError, GridReadOptions, GridType};
 pub use header::{ByteOrder, DssVersion, FileSignature, HeaderError};
 pub use paireddata::{PairedData, PdValues, ValueWidth};
-pub use timeseries::{is_missing, IrregularBlock, TimeSeries, TsKind, TsValues};
+pub use timeseries::{IrregularBlock, TimeSeries, TsKind, TsValues, is_missing};
 // Location metadata.
 pub mod location;
 pub use location::{
@@ -41,7 +41,7 @@ pub mod publish;
 pub mod user_header;
 pub use user_header::{parse_user_header_items, user_header_text};
 // User-header text decoding.
-pub use user_header::{decode_user_header_text, user_header_text_encoding, UserHeaderEncoding};
+pub use user_header::{UserHeaderEncoding, decode_user_header_text, user_header_text_encoding};
 
 // UTF-8 with U+FFFD per malformed sequence, as Java's decoder does.
 pub use user_header::decode_utf8_replacing;

@@ -12,8 +12,8 @@
 //!
 //! Output names fixtures by id only, never record pathnames.
 
-use dss_core::dss6::{word_byte_offset, CatalogOptions, Dss6Error, Dss6File, InfoCheck};
 use dss_core::AnomalyKind;
+use dss_core::dss6::{CatalogOptions, Dss6Error, Dss6File, InfoCheck, word_byte_offset};
 use std::path::{Path, PathBuf};
 
 /// The directory a variable names. Unset, it is a path that does not exist, so the test skips.

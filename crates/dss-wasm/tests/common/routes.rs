@@ -3,7 +3,7 @@
 //! table are left alone, so they keep proving the P35 reads did not change.
 #![allow(dead_code)]
 
-use super::{dataset_key, hash_ts, hash_values, Fnv};
+use super::{Fnv, dataset_key, hash_ts, hash_values};
 use dss_wasm::reader::{DssBuffer, EntryProvenance, LocationData, ProfileData, ReadError};
 
 macro_rules! fixture {

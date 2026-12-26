@@ -1,6 +1,7 @@
 //! Streaming, measured: what an import holds must not grow with the number of frames or inputs.
 //! One test in its own binary, because the recording allocator sees the whole process.
 
+use dss_vortex::VortexError;
 use dss_vortex::frame::{
     Crs, DataType, FrameTime, GeoTransform, GridFrame, GridFrameParts, NamedCrs, RowOrder,
 };
@@ -8,7 +9,6 @@ use dss_vortex::import::{
     self, GridSource, ImportRequest, Selection, SourceGridDef, SourceProvider, StepMeta,
 };
 use dss_vortex::warp::Method;
-use dss_vortex::VortexError;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::fs;
 use std::ops::ControlFlow;
@@ -22,6 +22,7 @@ static PEAK: AtomicUsize = AtomicUsize::new(0);
 // SAFETY: forwards to `System`, and only counts.
 unsafe impl GlobalAlloc for Recording {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         let p = unsafe { System.alloc(l) };
         if !p.is_null() {
             PEAK.fetch_max(NOW.fetch_add(l.size(), SeqCst) + l.size(), SeqCst);
@@ -30,6 +31,7 @@ unsafe impl GlobalAlloc for Recording {
     }
 
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+        // SAFETY: caller guarantees `p` was allocated with `l` via this allocator.
         unsafe { System.dealloc(p, l) };
         NOW.fetch_sub(l.size(), SeqCst);
     }

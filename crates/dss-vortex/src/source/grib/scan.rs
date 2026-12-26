@@ -173,7 +173,7 @@ fn scan_message(
             other => {
                 return Err(decode_error(format!(
                     "message at {start}: unknown section {other}"
-                )))
+                )));
             }
         }
         position = section_end;

@@ -48,14 +48,14 @@ mod json;
 use crate::crs::CrsDef;
 use crate::error::VortexError;
 use crate::import::{GridSource, OpenOptions, SourceGridDef, StepMeta};
-use crate::products::window::Accumulation;
 use crate::products::WindowRule;
+use crate::products::window::Accumulation;
 use crate::{Crs, DataType, FrameTime, GeoTransform, GridFrame, GridFrameParts, RowOrder};
 use codec::Compressor;
 use json::Json;
 use std::collections::VecDeque;
 use std::ops::Range;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -490,7 +490,7 @@ fn parse_array(name: &str, zarray: &Json, zattrs: &Json) -> Result<Array, Vortex
             return Err(refused(
                 what,
                 "its chunks are in Fortran order, which has no sample here",
-            ))
+            ));
         }
         _ => return Err(bad("its order is not C or F")),
     }
@@ -747,7 +747,7 @@ impl ZarrStore {
                 return Err(refused(
                     what,
                     format!("its group states zarr_format {other:?}, and only 2 is read"),
-                ))
+                ));
             }
         }
         if found.len() > limits.max_variables {
@@ -782,13 +782,13 @@ impl ZarrStore {
                         limits.max_metadata_bytes,
                         &array_what,
                     )?;
-                    if let Some(bytes) = own {
-                        if parse_json(&bytes, &array_what)? != *known {
-                            return Err(refused(
-                                array_what,
-                                format!("its {file} and the store's .zmetadata disagree"),
-                            ));
-                        }
+                    if let Some(bytes) = own
+                        && parse_json(&bytes, &array_what)? != *known
+                    {
+                        return Err(refused(
+                            array_what,
+                            format!("its {file} and the store's .zmetadata disagree"),
+                        ));
                     }
                 }
             }
@@ -936,13 +936,13 @@ impl ZarrStore {
         if self.stop.load(Ordering::SeqCst) {
             return Err(refused(array.what(), "the read was stopped"));
         }
-        if let Some(most) = self.limits.max_seconds_per_read {
-            if meter.started.elapsed().as_secs() >= most {
-                return Err(refused(
-                    array.what(),
-                    format!("the read passed its limit of {most} s (max_seconds_per_read)"),
-                ));
-            }
+        if let Some(most) = self.limits.max_seconds_per_read
+            && meter.started.elapsed().as_secs() >= most
+        {
+            return Err(refused(
+                array.what(),
+                format!("the read passed its limit of {most} s (max_seconds_per_read)"),
+            ));
         }
         if let Ok(cache) = self.cache.lock() {
             let hit = cache
@@ -980,22 +980,22 @@ impl ZarrStore {
         }
         let decoded = Arc::new(codec::decode(array.compressor, &stored, expected, &what)?);
         drop(stored);
-        if expected <= self.limits.chunk_cache_bytes {
-            if let Ok(mut cache) = self.cache.lock() {
-                while cache.bytes + expected > self.limits.chunk_cache_bytes {
-                    match cache.entries.pop_front() {
-                        Some((_, _, old)) => cache.bytes -= old.len(),
-                        None => break,
-                    }
+        if expected <= self.limits.chunk_cache_bytes
+            && let Ok(mut cache) = self.cache.lock()
+        {
+            while cache.bytes + expected > self.limits.chunk_cache_bytes {
+                match cache.entries.pop_front() {
+                    Some((_, _, old)) => cache.bytes -= old.len(),
+                    None => break,
                 }
-                // A cache that cannot grow is not an error: the chunk is decoded again next time.
-                if cache.entries.try_reserve(1).is_ok() {
-                    let mut key: Vec<u64> = Vec::new();
-                    if key.try_reserve_exact(index.len()).is_ok() {
-                        key.extend_from_slice(index);
-                        cache.bytes += expected;
-                        cache.entries.push_back((array_index, key, decoded.clone()));
-                    }
+            }
+            // A cache that cannot grow is not an error: the chunk is decoded again next time.
+            if cache.entries.try_reserve(1).is_ok() {
+                let mut key: Vec<u64> = Vec::new();
+                if key.try_reserve_exact(index.len()).is_ok() {
+                    key.extend_from_slice(index);
+                    cache.bytes += expected;
+                    cache.entries.push_back((array_index, key, decoded.clone()));
                 }
             }
         }
@@ -1217,7 +1217,7 @@ impl Mask {
                     format!(
                         "its fill_value {fill} and its _FillValue attribute {attribute} differ"
                     ),
-                ))
+                ));
             }
             (Some(fill), _) => add(&mut fills, fill),
             (None, Some(attribute)) => add(&mut fills, attribute),
@@ -1503,7 +1503,7 @@ impl ZarrStore {
                 return Err(refused(
                     what,
                     format!("not a grid: {n} dimensions, and a grid has (time,) y and x"),
-                ))
+                ));
             }
         };
         // A dimension's axis is the one-dimensional array of its name, on that dimension.
@@ -1594,7 +1594,7 @@ impl ZarrStore {
                     return Err(refused(
                         axis_what,
                         format!("calendar {other:?} has no rule here"),
-                    ))
+                    ));
                 }
             }
             let (unit, base) = parse_time_units(units)
@@ -1626,7 +1626,7 @@ impl ZarrStore {
                         return Err(refused(
                             what,
                             format!("its accumulation_interval_hours is {value:?}, not a period"),
-                        ))
+                        ));
                     }
                 }
             }
@@ -2146,10 +2146,10 @@ impl ZarrSource {
         if let Ok(mut chosen) = self.chosen.lock() {
             let before = *chosen;
             change(&mut chosen);
-            if chosen.times != before.times {
-                if let Ok(mut cache) = self.selected.lock() {
-                    cache.clear();
-                }
+            if chosen.times != before.times
+                && let Ok(mut cache) = self.selected.lock()
+            {
+                cache.clear();
             }
         }
     }

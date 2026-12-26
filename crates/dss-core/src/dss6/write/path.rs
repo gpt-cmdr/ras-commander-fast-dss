@@ -8,7 +8,7 @@
 //! collections (`C:` F parts) and pseudo-regular (`~`) E parts.
 
 use super::WriteError;
-use crate::dss6::interval::{d_part, parse_d_part, BlockSpan, REGULAR_INTERVALS};
+use crate::dss6::interval::{BlockSpan, REGULAR_INTERVALS, d_part, parse_d_part};
 
 /// `dss_maxpart` (`headers/dss_parameters.h`).
 pub const MAX_PART_BYTES6: usize = 128;

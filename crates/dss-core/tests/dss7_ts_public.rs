@@ -3,10 +3,10 @@
 
 mod dss7_common;
 
-use dss7_common::{bald_eagle, sample7};
 use dss_core::dss7::{Dss7File, TsError, TsReadOptions, TsWindow};
 use dss_core::time::{hec_seconds, ymd_to_julian};
 use dss_core::{TsKind, TsValues};
+use dss7_common::{bald_eagle, sample7};
 
 fn f32s(v: &TsValues) -> &[f32] {
     match v {

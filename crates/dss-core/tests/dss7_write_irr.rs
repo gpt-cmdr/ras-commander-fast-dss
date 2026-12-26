@@ -14,14 +14,14 @@ mod dss7_common;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use dss7_common::Rng;
+use dss_core::TsValues;
 use dss_core::dss7::interval::ymd_to_julian;
 use dss_core::dss7::write::{
-    create_dss7, validate_its_input, write_its, write_rts, BlockOutcome, FaultPoint, ItsInput,
-    RtsInput, RtsValues, WriteError, WriteOptions, WriteStep,
+    BlockOutcome, FaultPoint, ItsInput, RtsInput, RtsValues, WriteError, WriteOptions, WriteStep,
+    create_dss7, validate_its_input, write_its, write_rts,
 };
 use dss_core::dss7::{Dss7File, TsReadOptions};
-use dss_core::TsValues;
+use dss7_common::Rng;
 
 const DAY: i64 = 86_400;
 const M: f32 = -f32::MAX;
@@ -108,8 +108,10 @@ fn f64s(v: &[f32]) -> Vec<f64> {
 fn words(path: &Path) -> Vec<i64> {
     std::fs::read(path)
         .unwrap()
-        .chunks_exact(8)
-        .map(|c| i64::from_le_bytes(c.try_into().unwrap()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|&c| i64::from_le_bytes(c))
         .collect()
 }
 
@@ -527,10 +529,12 @@ fn widths_quality_and_granularity_on_merge() {
         &[h(2021, 3, 1, 13, 30)],
         &[3.0],
     );
-    assert!(block(&f, b"/W/QA/FLOW/01Mar2021/IR-Day/S/")
-        .unwrap()
-        .2
-        .is_none());
+    assert!(
+        block(&f, b"/W/QA/FLOW/01Mar2021/IR-Day/S/")
+            .unwrap()
+            .2
+            .is_none()
+    );
     // Granularity: a seconds time into a minute block makes the block seconds
     // (automatic); an explicit minute granularity refuses it.
     its(&f, b"/W/GC/FLOW//IR-Day/S/", &t0, &[1.0; 10]);
@@ -1006,7 +1010,7 @@ fn fuzz_input_validation() {
     let (mut ok, mut refused, mut written) = (0usize, 0usize, 0usize);
     for i in 0..iters {
         let mut path: Vec<u8> = Vec::new();
-        if rng.next() % 5 == 0 {
+        if rng.next().is_multiple_of(5) {
             for _ in 0..(rng.next() % 60) {
                 path.push(alphabet[(rng.next() % alphabet.len() as u64) as usize]);
             }
@@ -1015,7 +1019,7 @@ fn fuzz_input_validation() {
             for part in 0..6 {
                 if part == 4 {
                     path.extend_from_slice(eparts[(rng.next() % eparts.len() as u64) as usize]);
-                } else if part == 3 && rng.next() % 2 == 0 {
+                } else if part == 3 && rng.next().is_multiple_of(2) {
                     path.extend_from_slice(b"01JAN2021");
                 } else {
                     for _ in 0..(rng.next() % 12) {
@@ -1044,10 +1048,10 @@ fn fuzz_input_validation() {
                 0 => 0,
                 1 => -60,
                 2 => (rng.next() % 40) as i64 * DAY,
-                _ => (rng.next() % 7200) as i64 * 60 + i64::from(rng.next() % 3 == 0),
+                _ => (rng.next() % 7200) as i64 * 60 + i64::from(rng.next().is_multiple_of(3)),
             };
         }
-        if rng.next() % 10 == 0 && n > 0 {
+        if rng.next().is_multiple_of(10) && n > 0 {
             times.pop();
         }
         let vals: Vec<f32> = (0..n)
@@ -1058,11 +1062,15 @@ fn fuzz_input_validation() {
                 _ => (rng.next() % 1000) as f32 / 10.0,
             })
             .collect();
-        let q: Vec<i32> = (0..(if rng.next() % 3 == 0 { n } else { n / 2 }))
+        let q: Vec<i32> = (0..(if rng.next().is_multiple_of(3) {
+            n
+        } else {
+            n / 2
+        }))
             .map(|_| rng.next() as i32)
             .collect();
         let mut input = ItsInput::new(&path, &times, RtsValues::F32(&vals), b"cfs", b"INST-VAL");
-        if rng.next() % 2 == 0 {
+        if rng.next().is_multiple_of(2) {
             input.quality = Some(&q);
         }
         input.time_granularity = match rng.next() % 5 {
@@ -1158,8 +1166,9 @@ fn refused_multi_block_write_leaves_the_file_unchanged() {
     let nt = [h(2000, 12, 20, 1, 0), h(2001, 3, 10, 1, 0)];
     let w = ItsInput::new(p, &nt, RtsValues::F32(&[1.0, 2.0]), b"cfs", b"INST-VAL");
     let rep = write_its(&g, &w, &opts()).unwrap();
-    assert!(rep
-        .blocks
-        .iter()
-        .any(|b| b.outcome == BlockOutcome::Deleted));
+    assert!(
+        rep.blocks
+            .iter()
+            .any(|b| b.outcome == BlockOutcome::Deleted)
+    );
 }

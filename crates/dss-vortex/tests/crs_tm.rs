@@ -9,8 +9,8 @@
 //! - the recorded portable bits must be PROJ's, apart from the listed points, where they must
 //!   differ. Those are the inverse's `exp` residuals, listed per case in `crs_tm_golden.json`.
 
-use dss_vortex::crs::{CrsDef, Datum, DatumPolicy, LinearUnit, Projection, Transformer};
 use dss_vortex::VortexError;
+use dss_vortex::crs::{CrsDef, Datum, DatumPolicy, LinearUnit, Projection, Transformer};
 use std::fs;
 use std::path::Path;
 
@@ -402,7 +402,7 @@ fn a_point_past_projs_limit_fails_and_one_inside_it_does_not() {
 /// as 32808.3984375, the `f32` of 32808.39895, which is 10,000.0198 m.
 #[test]
 fn a_cell_size_is_metres_and_becomes_the_crs_foot_as_stored_or_vortexs_international_feet() {
-    use dss_vortex::warp::{cell_size_in_target_units, Align, CellSize};
+    use dss_vortex::warp::{Align, CellSize, cell_size_in_target_units};
     let values = ["31", "-110", "0.9999", "700000", "0"];
     let metres = CrsDef::parse_wkt(&tm(NAD83, values, METRE)).unwrap();
     let us = CrsDef::parse_wkt(&tm(NAD83, values, "UNIT[\"Foot_US\",0.3048006096012192]")).unwrap();

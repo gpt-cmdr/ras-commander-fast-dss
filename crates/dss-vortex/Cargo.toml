@@ -41,3 +41,6 @@ tiff = { version = "=0.11.3", default-features = false, features = ["deflate", "
 [[example]]
 name = "p71_dump"
 test = true
+
+[lints]
+workspace = true

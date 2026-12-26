@@ -2,8 +2,8 @@
 //! `headers/zStructSpatialGrid.h:INT_HEAD_grid_*` (-100), and Java heclib
 //! `GriddedData.retrieveGriddedData` / `GridInfoFlat.unflatten` (legacy headers).
 
-use super::{info::Area, Dss7File, RecordRef};
-use crate::grid::{self, bad, bounded, Grid, GridError, GridReadOptions};
+use super::{Dss7File, RecordRef, info::Area};
+use crate::grid::{self, Grid, GridError, GridReadOptions, bad, bounded};
 use std::io::{Read, Seek};
 
 impl<R: Read + Seek> Dss7File<R> {

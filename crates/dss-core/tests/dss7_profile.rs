@@ -11,11 +11,11 @@
 
 mod dss7_common;
 
-use dss7_common::{build, public_fixture, set_word, Rec, Spec};
+use dss_core::TsValues;
 use dss_core::dss7::info::key;
 use dss_core::dss7::{Dss7File, TsError, TsReadOptions, TsWindow};
 use dss_core::time::{hec_seconds, ymd_to_julian};
-use dss_core::TsValues;
+use dss7_common::{Rec, Spec, build, public_fixture, set_word};
 
 const DBL: &[u8] = b"/PUBLIC/LAKE/DEPTH-TEMP//1HOUR/SYNTH-DBL/";
 const DAY: &[u8] = b"/PUBLIC/LAKE/DEPTH-TEMP//1DAY/SYNTH-DAY/";

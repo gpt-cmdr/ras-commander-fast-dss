@@ -31,13 +31,13 @@
 //! `heclib_c/src/Dss6/ztsRetrieveReg6.c` header comment, `retrieveFlag = -1`: "Remove
 //! missing values at the beginning and end of data set (not inside)").
 
-use super::interval::{self, BlockSpan, EPart, DAY_MINUTES};
+use super::interval::{self, BlockSpan, DAY_MINUTES, EPart};
 use super::pathname::split_parts;
-use super::ts::{all_hec_no_data, NoDataPolicy, NO_DATA_STATUS};
-use super::ts::{lossy, Dss6TsRecord, TsError, TsReadOptions};
+use super::ts::{Dss6TsRecord, TsError, TsReadOptions, lossy};
+use super::ts::{NO_DATA_STATUS, NoDataPolicy, all_hec_no_data};
 use super::walk::CatalogOptions;
 use super::{Dss6File, ReadAt};
-use crate::{is_hec_missing, TimeSeries, TsKind, TsValues};
+use crate::{TimeSeries, TsKind, TsValues, is_hec_missing};
 use std::collections::{BTreeMap, HashMap};
 
 /// One block of a regular dataset read: block date (y, m, d), position base, record.
@@ -593,7 +593,7 @@ impl<S: ReadAt> Dss6File<S> {
                     // Start and end both move up to the next grid stamp (zrrtsi.f lines
                     // 219-222, ZOFSET6 IFLAG=1): a stamp past the end is still read when
                     // the previous stamp is before the end.
-                    let past_end = tm > we && prev.map_or(true, |p| p >= we);
+                    let past_end = tm > we && prev.is_none_or(|p| p >= we);
                     if tm < ws || past_end {
                         continue;
                     }
@@ -756,14 +756,14 @@ impl<S: ReadAt> Dss6File<S> {
         let mut prev_t: Option<i64> = None;
         loop {
             let t = interval::abs_minutes(j, m) * 60;
-            if t > hi && prev_t.map_or(true, |p| p >= hi) {
+            if t > hi && prev_t.is_none_or(|p| p >= hi) {
                 break;
             }
             if times.len() as u64 >= MAX_DATASET_VALUES {
                 return Err(too_large(times.len() as u64 + 1));
             }
             // End moves up to the next stamp, as in the block-convention read.
-            let include = t >= lo && (t <= hi || prev_t.map_or(true, |p| p < hi));
+            let include = t >= lo && (t <= hi || prev_t.is_none_or(|p| p < hi));
             prev_t = Some(t);
             if include {
                 times.push(t);
@@ -918,10 +918,10 @@ impl<S: ReadAt> Dss6File<S> {
                 ));
             }
             for (k, &t) in r.times.iter().enumerate() {
-                if let Some(w) = opts.window {
-                    if t < w.start || t > w.end {
-                        continue;
-                    }
+                if let Some(w) = opts.window
+                    && (t < w.start || t > w.end)
+                {
+                    continue;
                 }
                 times.push(t);
                 buf.push_from(&r.values, k);

@@ -324,10 +324,12 @@ fn precipitation_that_is_not_a_depth_is_refused_and_vortex_s_record_is_an_opt_in
     // A label does not make a percentage a depth.
     let mut r = whole(percent.clone(), &out);
     r.units = Some("MM".into());
-    assert!(run(&r)
-        .unwrap_err()
-        .to_string()
-        .contains("not a rain depth"));
+    assert!(
+        run(&r)
+            .unwrap_err()
+            .to_string()
+            .contains("not a rain depth")
+    );
     assert!(!out.exists());
     let mut r = whole(percent, &out);
     r.window_rule = WindowRule::Vortex;
@@ -771,7 +773,7 @@ fn digits_in_an_aorc_name_are_not_read_and_one_step_has_no_spacing_to_check() {
 // its records show), where this importer had refused them.
 #[test]
 fn unit_strings_vortex_stores_as_undef_are_read_as_it_reads_them() {
-    use dss_vortex::units::{parse_unit, Unit};
+    use dss_vortex::units::{Unit, parse_unit};
     for text in [
         "count",           // IMERG daily counts
         "minutes",         // IMERG observation time
@@ -793,10 +795,12 @@ fn unit_strings_vortex_stores_as_undef_are_read_as_it_reads_them() {
     let mut r = request(&[aorc("precip_percent.nc4")], &out, "precipitation");
     r.bounds = Bounds::None;
     r.align = dss_vortex::warp::Align::Vortex;
-    assert!(run(&r)
-        .unwrap_err()
-        .to_string()
-        .contains("not a rain depth"));
+    assert!(
+        run(&r)
+            .unwrap_err()
+            .to_string()
+            .contains("not a rain depth")
+    );
 }
 
 // P49's `bbox` and `times` select from a Zarr store. A NetCDF file does not take them, and says so:

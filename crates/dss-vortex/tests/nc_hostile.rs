@@ -6,8 +6,8 @@
 
 mod nc_raw;
 
-use dss_vortex::source::netcdf::{Limits, NetcdfFile};
 use dss_vortex::VortexError;
+use dss_vortex::source::netcdf::{Limits, NetcdfFile};
 use netcdf_reader::{NcFile, NcMetadataMode, NcOpenOptions};
 use std::fs;
 use std::path::Path;
@@ -280,11 +280,13 @@ fn a_year_of_aorc_chunks_is_limited_by_what_a_step_touches() {
         error.to_string().contains("would decode 20554186752"),
         "{error}"
     );
-    assert!(limited(needed)
-        .variable("APCP_surface")
-        .unwrap()
-        .step(0)
-        .is_ok());
+    assert!(
+        limited(needed)
+            .variable("APCP_surface")
+            .unwrap()
+            .step(0)
+            .is_ok()
+    );
     assert_eq!(
         limited(needed)
             .variable("APCP_surface")

@@ -9,7 +9,7 @@
 
 mod reviewed;
 
-use reviewed::{Reviewed, INERT_FILES, REVIEWED};
+use reviewed::{INERT_FILES, REVIEWED, Reviewed};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

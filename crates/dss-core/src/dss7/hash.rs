@@ -59,19 +59,15 @@ pub fn pathname_hash(pathname: &[u8]) -> i64 {
     const P4: i64 = 31 * 31 * 31 * 31;
     let c = |b: u8| i64::from(hash_byte(b));
     let mut h: i64 = 0;
-    let mut quads = p.chunks_exact(4);
-    for q in &mut quads {
+    let (quads, rem) = p.as_chunks::<4>();
+    for q in quads {
         let v = c(q[0]) * P3 + c(q[1]) * P2 + c(q[2]) * 31 + c(q[3]);
         h = h.wrapping_mul(P4).wrapping_add(v);
     }
-    for &b in quads.remainder() {
+    for &b in rem {
         h = h.wrapping_mul(31).wrapping_add(c(b));
     }
-    if h == 0 {
-        1
-    } else {
-        h
-    }
+    if h == 0 { 1 } else { h }
 }
 
 /// `ibit` from `frexp(maxHash)`: the exponent, minus one for exact powers of two.
@@ -82,11 +78,7 @@ fn ibit(max_hash: i64) -> i32 {
     // frexp(x) = f * 2^e with 0.5 <= f < 1, so e = floor(log2 x) + 1.
     let e = 64 - (max_hash as u64).leading_zeros() as i32;
     let pow2 = (max_hash & (max_hash - 1)) == 0;
-    if pow2 {
-        e - 1
-    } else {
-        e
-    }
+    if pow2 { e - 1 } else { e }
 }
 
 /// Table hash: XOR of successive bit groups of the normalized pathname, modulo
@@ -142,11 +134,7 @@ mod tests {
         for &c in &p[..n] {
             h = h.wrapping_mul(31).wrapping_add(i64::from(c));
         }
-        if h == 0 {
-            1
-        } else {
-            h
-        }
+        if h == 0 { 1 } else { h }
     }
 
     // Read the normalized, zero-padded stream one bit at a time.

@@ -10,8 +10,8 @@
 #[path = "../dss6_support/mod.rs"]
 mod dss6_support;
 
-pub use dss6_support::{build, Opts, Rec};
 use dss_core::dss6::word_byte_offset;
+pub use dss6_support::{Opts, Rec, build};
 
 /// A time-series payload for one record.
 #[derive(Clone, Debug, Default)]

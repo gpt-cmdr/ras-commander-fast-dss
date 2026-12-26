@@ -206,7 +206,7 @@ const NUL_IRR: &str = "/P26/NUL/STAGE/01JAN2000/IR-MONTH/SYN/";
 /// whole words (the layout `stringToUserHeader` produces, `Utilities/verticalDatum.c`).
 fn nul_header() -> Vec<i32> {
     let mut b = b"Gage: N1;VerticalDatum: NGVD29;\0junk;Hidden: 1".to_vec();
-    while b.len() % 4 != 0 {
+    while !b.len().is_multiple_of(4) {
         b.push(0);
     }
     b.chunks(4)
@@ -215,7 +215,7 @@ fn nul_header() -> Vec<i32> {
 }
 
 fn nul_file() -> Vec<u8> {
-    use dss6_ts_support::{f32w, its_header, rts_header, ts_file, Payload, Rec};
+    use dss6_ts_support::{Payload, Rec, f32w, its_header, rts_header, ts_file};
     let recs = vec![Rec::live(NUL_PATH, 100), Rec::live(NUL_IRR, 110)];
     let mut f = ts_file(&recs, *b"6-YN");
     f.attach(

@@ -11,10 +11,10 @@
 
 mod common;
 
-use common::{dataset_key, digest, FIXTURES};
+use common::{FIXTURES, dataset_key, digest};
 use dss_core::{GridReadOptions, TsKind, TsValues};
-use dss_wasm::reader::{lossy, DssBuffer};
-use dss_wasm::{dss_version, file_signature, is_hec_missing, DssFile};
+use dss_wasm::reader::{DssBuffer, lossy};
+use dss_wasm::{DssFile, dss_version, file_signature, is_hec_missing};
 use js_sys::{Array, Float32Array, Float64Array, Int32Array, Reflect};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::wasm_bindgen_test;
@@ -338,9 +338,10 @@ fn count_arguments_are_validated() {
         assert_eq!(kind_of(&e).1, "invalid_argument", "maxCells {bad}");
     }
     // The largest accepted value reads, and the object stays usable after refusals.
-    assert!(f
-        .read_grid(&p, Some(dss_wasm::MAX_CELLS_ARG as f64), None)
-        .is_ok());
+    assert!(
+        f.read_grid(&p, Some(dss_wasm::MAX_CELLS_ARG as f64), None)
+            .is_ok()
+    );
     assert!(f.read_grid(&p, None, None).is_ok());
 
     let (_, bytes) = FIXTURES
@@ -374,10 +375,12 @@ fn count_arguments_are_validated() {
     let whole = JsValue::from(f.read_dataset(&p, None, None, None, None, None).unwrap());
     let t = f64s(&whole, "times");
     let (s, e) = (t[0], t[t.len() - 1]);
-    assert!(f
-        .read_dataset(&p, Some(s), Some(e), Some(false), Some(1.0), None)
-        .is_err());
-    assert!(f
-        .read_dataset(&p, Some(s), Some(e), Some(false), None, None)
-        .is_ok());
+    assert!(
+        f.read_dataset(&p, Some(s), Some(e), Some(false), Some(1.0), None)
+            .is_err()
+    );
+    assert!(
+        f.read_dataset(&p, Some(s), Some(e), Some(false), None, None)
+            .is_ok()
+    );
 }

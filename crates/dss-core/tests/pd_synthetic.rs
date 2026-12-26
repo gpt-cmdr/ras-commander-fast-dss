@@ -6,7 +6,7 @@ mod pd_support;
 use dss_core::dss6::{Dss6File, LabelStyle};
 use dss_core::dss7::{Dss7File, PdError};
 use dss_core::{PdValues, ValueWidth};
-use pd_support::{dss7_file, f32_ints, ints, pd7_header, standard_dss6, standard_dss7, Pd7};
+use pd_support::{Pd7, dss7_file, f32_ints, ints, pd7_header, standard_dss6, standard_dss7};
 
 #[test]
 fn dss7_float_record_with_labels_units_and_time_zone() {

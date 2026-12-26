@@ -4,8 +4,8 @@
 
 mod nc_raw;
 
-use dss_vortex::source::netcdf::{Limits, NetcdfFile};
 use dss_vortex::VortexError;
+use dss_vortex::source::netcdf::{Limits, NetcdfFile};
 
 fn run(units: &[u8], calendar: Option<&[u8]>, times: &[f64]) -> Result<usize, VortexError> {
     let bytes = nc_raw::classic_time_file(units, calendar, times);

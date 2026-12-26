@@ -6,12 +6,12 @@
 
 mod common;
 
-use common::{dataset_key, digest, FIXTURES};
+use common::{FIXTURES, dataset_key, digest};
 use dss_core::dss6::{self, DatasetOptions, Dss6File};
 use dss_core::dss7::{self, Dss7File, TsReadOptions};
 use dss_core::{GridReadOptions, TimeSeries, TsValues};
 use dss_wasm::reader::{
-    count_arg, lossy, window_blocks, DssBuffer, ErrorKind, TsData, DEFAULT_MAX_WINDOW_BLOCKS,
+    DEFAULT_MAX_WINDOW_BLOCKS, DssBuffer, ErrorKind, TsData, count_arg, lossy, window_blocks,
 };
 use std::path::{Path, PathBuf};
 
@@ -105,22 +105,22 @@ fn compare_v7(path: &Path, buf: &mut DssBuffer, t: &mut Tally) {
                     (Err(_), Err(_)) => t.both_failed += 1,
                     (n, w) => panic!("{path:?} {p}: native {:?} vs wasm {:?}", n.err(), w.err()),
                 }
-                if let Some(k) = dataset_key(&p) {
-                    if seen.insert(k) {
-                        let opts = TsReadOptions {
-                            window: None,
-                            trim_missing: true,
-                        };
-                        let native = f.read_ts(e.pathname.as_slice(), &opts);
-                        match (native, buf.read_dataset(&p, None, true)) {
-                            (Ok(n), Ok(w)) => {
-                                assert!(same_ts(&n.ts, &w.ts), "{path:?} {p} dataset");
-                                t.datasets += 1;
-                            }
-                            (Err(_), Err(_)) => t.both_failed += 1,
-                            (n, w) => {
-                                panic!("{path:?} {p}: native {:?} vs wasm {:?}", n.err(), w.err())
-                            }
+                if let Some(k) = dataset_key(&p)
+                    && seen.insert(k)
+                {
+                    let opts = TsReadOptions {
+                        window: None,
+                        trim_missing: true,
+                    };
+                    let native = f.read_ts(e.pathname.as_slice(), &opts);
+                    match (native, buf.read_dataset(&p, None, true)) {
+                        (Ok(n), Ok(w)) => {
+                            assert!(same_ts(&n.ts, &w.ts), "{path:?} {p} dataset");
+                            t.datasets += 1;
+                        }
+                        (Err(_), Err(_)) => t.both_failed += 1,
+                        (n, w) => {
+                            panic!("{path:?} {p}: native {:?} vs wasm {:?}", n.err(), w.err())
                         }
                     }
                 }
@@ -179,19 +179,19 @@ fn compare_v6(path: &Path, buf: &mut DssBuffer, t: &mut Tally) {
                     (Err(_), Err(_)) => t.both_failed += 1,
                     (n, w) => panic!("{path:?} {p}: native {:?} vs wasm {:?}", n.err(), w.err()),
                 }
-                if let Some(k) = dataset_key(&p) {
-                    if seen.insert(k) {
-                        let native = f.read_ts_dataset(&e.pathname, &DatasetOptions::whole());
-                        match (native, buf.read_dataset(&p, None, true)) {
-                            (Ok(n), Ok(w)) => {
-                                assert!(same_ts(&n.series, &w.ts), "{path:?} {p} dataset");
-                                assert_eq!(n.report.blocks_found, w.blocks_found);
-                                t.datasets += 1;
-                            }
-                            (Err(_), Err(_)) => t.both_failed += 1,
-                            (n, w) => {
-                                panic!("{path:?} {p}: native {:?} vs wasm {:?}", n.err(), w.err())
-                            }
+                if let Some(k) = dataset_key(&p)
+                    && seen.insert(k)
+                {
+                    let native = f.read_ts_dataset(&e.pathname, &DatasetOptions::whole());
+                    match (native, buf.read_dataset(&p, None, true)) {
+                        (Ok(n), Ok(w)) => {
+                            assert!(same_ts(&n.series, &w.ts), "{path:?} {p} dataset");
+                            assert_eq!(n.report.blocks_found, w.blocks_found);
+                            t.datasets += 1;
+                        }
+                        (Err(_), Err(_)) => t.both_failed += 1,
+                        (n, w) => {
+                            panic!("{path:?} {p}: native {:?} vs wasm {:?}", n.err(), w.err())
                         }
                     }
                 }

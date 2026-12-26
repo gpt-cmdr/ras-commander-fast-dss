@@ -28,10 +28,10 @@ mod kernel;
 mod transformer;
 mod window;
 
-use crate::crs::{reproject_envelope, CrsDef, DatumPolicy, Envelope};
+use crate::crs::{CrsDef, DatumPolicy, Envelope, reproject_envelope};
 use crate::error::VortexError;
 use crate::frame::{Crs, GeoTransform, GridFrame, GridFrameParts, NamedCrs, RowOrder};
-use transformer::{gt_array, GenImg};
+use transformer::{GenImg, gt_array};
 use window::{Chunk, ChunkBuilder};
 
 /// Resampling methods Vortex's importer offers (`ResamplingMethod.java`).
@@ -404,7 +404,7 @@ impl WarpPlan {
         // Resampler.getTargetCellSize.
         let cell = match spec.cell_size {
             Some(c) if !c.is_finite() || c <= 0.0 => {
-                return Err(refused("cell size", "it must be finite and positive"))
+                return Err(refused("cell size", "it must be finite and positive"));
             }
             Some(c) => Some(cell_size_in_target_units(c, &target, spec.align)),
             None if source.transform.dx == source.transform.dy

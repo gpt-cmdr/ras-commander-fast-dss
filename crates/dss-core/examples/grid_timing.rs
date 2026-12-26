@@ -1,6 +1,6 @@
 //! Read-only catalog + grid decoding timing. No output serialization in timed loop.
 //! Usage: grid_timing <6|7> <input.dss>
-use dss_core::{dss6::Dss6File, dss7::Dss7File, Grid, RecordStatus};
+use dss_core::{Grid, RecordStatus, dss6::Dss6File, dss7::Dss7File};
 use std::time::Instant;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

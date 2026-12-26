@@ -117,8 +117,8 @@ use crate::sink_dss::{self, Parts, PlannedRecord, SinkCrs, SinkOptions, WrittenR
 use crate::units::{self, Overrides};
 use crate::warp::Align;
 use dss_core::dss6::{Dss6File, FileSource};
-use dss_core::dss7::write::{FaultPoint, WriteError};
 use dss_core::dss7::Dss7File;
+use dss_core::dss7::write::{FaultPoint, WriteError};
 use dss_core::grid::{AlbersProjection, Grid, GridType};
 use dss_core::grid_write::{self, GRID_NODATA};
 use dss_core::lock::{self, LockPolicy};
@@ -244,11 +244,7 @@ impl Window {
     fn overlap(self, other: Window) -> i64 {
         let start = self.start.max(other.start);
         let end = self.end.min(other.end);
-        if end > start {
-            end - start
-        } else {
-            0
-        }
+        if end > start { end - start } else { 0 }
     }
 
     /// `Interval.overlaps`: closed-open.
@@ -1224,7 +1220,7 @@ fn plan_output(request: &TemporalRequest) -> Result<(u8, bool), TemporalError> {
                      version"
                 ),
             )
-            .into())
+            .into());
         }
         (Some(have), _) => have,
         (None, Some(want)) => want,
@@ -1236,13 +1232,12 @@ fn plan_output(request: &TemporalRequest) -> Result<(u8, bool), TemporalError> {
         .output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
+        && !parent.is_dir()
     {
-        if !parent.is_dir() {
-            return Err(planning(Failure::BadRequest(format!(
-                "output folder {} does not exist",
-                parent.display()
-            ))));
-        }
+        return Err(planning(Failure::BadRequest(format!(
+            "output folder {} does not exist",
+            parent.display()
+        ))));
     }
     Ok((version, existing.is_some()))
 }
@@ -1807,7 +1802,7 @@ fn load_series(
                          type. Observed behaviour we did not implement: Vortex 1.1.0 and 0.13.3 \
                          take all of these from the catalog's first record"
                     ),
-                ))
+                ));
             }
             Some(_) => {}
         }
@@ -1873,13 +1868,13 @@ fn group_series(
         if !wanted.contains(&key) {
             continue;
         }
-        if let Some(other) = upper.insert(key.to_ascii_uppercase(), key.clone()) {
-            if other != key {
-                return Err(refused(
-                    format!("series {key}"),
-                    format!("it differs from {other} only by case, and DSS pathnames do not"),
-                ));
-            }
+        if let Some(other) = upper.insert(key.to_ascii_uppercase(), key.clone())
+            && other != key
+        {
+            return Err(refused(
+                format!("series {key}"),
+                format!("it differs from {other} only by case, and DSS pathnames do not"),
+            ));
         }
         groups.entry(key).or_default().push(name.clone());
     }
@@ -1938,24 +1933,23 @@ fn resample_records(
         let mut plans = Vec::with_capacity(windows.len());
         for w in windows {
             let plan = series.plan(w);
-            if rule == Rule::Strict {
-                if let WindowPlan::Weighted { gap_seconds, .. } = plan {
-                    if gap_seconds > 0 {
-                        return Err(at(refused(
-                            format!("window {}", window_text(w)),
-                            format!(
-                                "{gap_seconds} s of it has no source, so it would hold a partial \
+            if rule == Rule::Strict
+                && let WindowPlan::Weighted { gap_seconds, .. } = plan
+                && gap_seconds > 0
+            {
+                return Err(at(refused(
+                    format!("window {}", window_text(w)),
+                    format!(
+                        "{gap_seconds} s of it has no source, so it would hold a partial \
                                  {}. Observed behaviour we did not implement: Vortex 1.1.0 and \
                                  0.13.3 write it. Ask for rule=\"vortex\"",
-                                if series.kind() == SeriesKind::Accumulation {
-                                    "volume"
-                                } else {
-                                    "average"
-                                }
-                            ),
-                        )));
-                    }
-                }
+                        if series.kind() == SeriesKind::Accumulation {
+                            "volume"
+                        } else {
+                            "average"
+                        }
+                    ),
+                )));
             }
             let time = FrameTime::Period {
                 start: pair_of(w.start),
@@ -2191,19 +2185,18 @@ pub fn read_window(
         ));
     }
     let plan = series.plan(target);
-    if rule == Rule::Strict {
-        if let WindowPlan::Weighted { gap_seconds, .. } = plan {
-            if gap_seconds > 0 {
-                return Err(refused(
-                    format!("window {}", window_text(target)),
-                    format!(
-                        "{gap_seconds} s of it has no source. Observed behaviour we did not \
+    if rule == Rule::Strict
+        && let WindowPlan::Weighted { gap_seconds, .. } = plan
+        && gap_seconds > 0
+    {
+        return Err(refused(
+            format!("window {}", window_text(target)),
+            format!(
+                "{gap_seconds} s of it has no source. Observed behaviour we did not \
                          implement: Vortex 1.1.0 and 0.13.3 return what the others hold. Ask for \
                          rule=\"vortex\""
-                    ),
-                ));
-            }
-        }
+            ),
+        ));
     }
     let cells = window_cells(&loaded, &plan, target, rule, &mut reader, input)?;
     Ok(build_read(&loaded, cells, target))
@@ -2501,16 +2494,20 @@ mod tests {
         let mut g = real_grid();
         assert!(sink_crs_of(&g, "x").is_ok(), "the base case must work");
         g.grid_type = GridType::Undefined;
-        assert!(sink_crs_of(&g, "x")
-            .unwrap_err()
-            .to_string()
-            .contains("undefined"));
+        assert!(
+            sink_crs_of(&g, "x")
+                .unwrap_err()
+                .to_string()
+                .contains("undefined")
+        );
         let mut g = real_grid();
         g.x_coord_of_grid_cell_zero = 2000.0;
-        assert!(sink_crs_of(&g, "x")
-            .unwrap_err()
-            .to_string()
-            .contains("cell zero"));
+        assert!(
+            sink_crs_of(&g, "x")
+                .unwrap_err()
+                .to_string()
+                .contains("cell zero")
+        );
     }
 
     #[test]

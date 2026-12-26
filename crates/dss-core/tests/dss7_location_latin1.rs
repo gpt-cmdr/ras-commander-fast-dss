@@ -11,9 +11,9 @@
 
 mod dss7_common;
 
-use dss7_common::{build, set_word, Rec, Spec};
-use dss_core::dss7::{info::key, Dss7File};
+use dss_core::dss7::{Dss7File, info::key};
 use dss_core::location::SupplementalSource;
+use dss7_common::{Rec, Spec, build, set_word};
 use std::path::PathBuf;
 
 const PATH: &str = "/P28 LOC/GAGE L7/Location Info////";

@@ -6,8 +6,8 @@
 //! each allocation here is bounded by the file's real size and made fallibly. `catch_unwind` cannot
 //! catch an allocation abort.
 
-use super::geometry::{organize_rings, try_vec, Part, Pt};
-use super::{refused, ZoneLimits, ZoneRecord};
+use super::geometry::{Part, Pt, organize_rings, try_vec};
+use super::{ZoneLimits, ZoneRecord, refused};
 use crate::error::VortexError;
 use std::io::Read;
 use std::path::{Path, PathBuf};

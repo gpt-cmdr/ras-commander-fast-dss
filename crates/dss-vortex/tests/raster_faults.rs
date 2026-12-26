@@ -4,7 +4,7 @@
 
 use dss_vortex::crs::CrsDef;
 use dss_vortex::sink_raster::{
-    write_asc, write_asc_with_faults, write_geotiff_with_faults, AscOptions, TiffOptions, WriteStep,
+    AscOptions, TiffOptions, WriteStep, write_asc, write_asc_with_faults, write_geotiff_with_faults,
 };
 use dss_vortex::source::raster::RasterFile;
 use dss_vortex::{

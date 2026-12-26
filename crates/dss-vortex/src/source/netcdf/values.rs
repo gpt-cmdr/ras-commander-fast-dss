@@ -4,7 +4,7 @@
 //! `Array.get1DJavaArray(DataType.FLOAT)`. The evaluation order is `(float)(scale * v + offset)`,
 //! in `double`, with no fused step.
 
-use super::model::{attr_numbers, attr_string, find_attr, Var};
+use super::model::{Var, attr_numbers, attr_string, find_attr};
 use super::refused;
 use crate::error::VortexError;
 use crate::source::grib::nearly_equals_f64;
@@ -167,10 +167,8 @@ impl Enhance {
             ));
         }
         let mut unsigned = orig.is_unsigned();
-        if !unsigned {
-            if let Some(attr) = find_attr(&var.attrs, "_Unsigned").and_then(attr_string) {
-                unsigned = attr.eq_ignore_ascii_case("true");
-            }
+        if !unsigned && let Some(attr) = find_attr(&var.attrs, "_Unsigned").and_then(attr_string) {
+            unsigned = attr.eq_ignore_ascii_case("true");
         }
         let converted = if unsigned {
             orig.with_unsigned(true).next_larger().with_unsigned(true)
@@ -188,19 +186,19 @@ impl Enhance {
         let (mut scale, mut offset) = (1.0, 0.0);
         let mut use_scale_offset = false;
         let (mut scale_kind, mut offset_kind) = (None, None);
-        if let Some(attr) = find_attr(&var.attrs, "scale_factor") {
-            if let Some(v) = first(attr, 0) {
-                scale = v;
-                scale_kind = attribute_kind(attr);
-                use_scale_offset = true;
-            }
+        if let Some(attr) = find_attr(&var.attrs, "scale_factor")
+            && let Some(v) = first(attr, 0)
+        {
+            scale = v;
+            scale_kind = attribute_kind(attr);
+            use_scale_offset = true;
         }
-        if let Some(attr) = find_attr(&var.attrs, "add_offset") {
-            if let Some(v) = first(attr, 0) {
-                offset = v;
-                offset_kind = attribute_kind(attr);
-                use_scale_offset = true;
-            }
+        if let Some(attr) = find_attr(&var.attrs, "add_offset")
+            && let Some(v) = first(attr, 0)
+        {
+            offset = v;
+            offset_kind = attribute_kind(attr);
+            use_scale_offset = true;
         }
         let apply = |v: f64| {
             if use_scale_offset {
@@ -213,28 +211,28 @@ impl Enhance {
         let (mut has_valid_range, mut has_valid_min, mut has_valid_max) = (false, false, false);
         let (mut valid_min, mut valid_max) = (-f64::MAX, f64::MAX);
         let mut valid_kind = None;
-        if let Some(attr) = find_attr(&var.attrs, "valid_range") {
-            if let (Some(a), Some(b)) = (first(attr, 0), first(attr, 1)) {
-                valid_min = a;
-                valid_max = b;
-                valid_kind = attribute_kind(attr);
-                has_valid_range = true;
-            }
+        if let Some(attr) = find_attr(&var.attrs, "valid_range")
+            && let (Some(a), Some(b)) = (first(attr, 0), first(attr, 1))
+        {
+            valid_min = a;
+            valid_max = b;
+            valid_kind = attribute_kind(attr);
+            has_valid_range = true;
         }
         if !has_valid_range {
-            if let Some(attr) = find_attr(&var.attrs, "valid_min") {
-                if let Some(v) = first(attr, 0) {
-                    valid_min = v;
-                    valid_kind = attribute_kind(attr);
-                    has_valid_min = true;
-                }
+            if let Some(attr) = find_attr(&var.attrs, "valid_min")
+                && let Some(v) = first(attr, 0)
+            {
+                valid_min = v;
+                valid_kind = attribute_kind(attr);
+                has_valid_min = true;
             }
-            if let Some(attr) = find_attr(&var.attrs, "valid_max") {
-                if let Some(v) = first(attr, 0) {
-                    valid_max = v;
-                    valid_kind = largest(valid_kind, attribute_kind(attr));
-                    has_valid_max = true;
-                }
+            if let Some(attr) = find_attr(&var.attrs, "valid_max")
+                && let Some(v) = first(attr, 0)
+            {
+                valid_max = v;
+                valid_kind = largest(valid_kind, attribute_kind(attr));
+                has_valid_max = true;
             }
             if has_valid_min && has_valid_max {
                 has_valid_range = true;

@@ -15,12 +15,12 @@
 mod dss6_ts_support;
 mod dss7_common;
 
-use dss6_ts_support::{f32w, its_header, rts_header, secs, ts_file, Payload, Rec};
+use dss_core::TsValues;
 use dss_core::dss6::{DatasetOptions, Dss6File, TsLayout};
 use dss_core::dss7::ts::pattern_heclib_first_seconds;
-use dss_core::dss7::{info::key, Dss7File, TsReadOptions};
-use dss_core::timeseries::{PatternOffsetSource, PATTERN_TIME_CONVENTION};
-use dss_core::TsValues;
+use dss_core::dss7::{Dss7File, TsReadOptions, info::key};
+use dss_core::timeseries::{PATTERN_TIME_CONVENTION, PatternOffsetSource};
+use dss6_ts_support::{Payload, Rec, f32w, its_header, rts_header, secs, ts_file};
 
 /// (pathname, record type, stored INT_HEAD_timeOffset seconds, values).
 const P7: [(&str, i32, i32, &[f64]); 3] = [
@@ -87,7 +87,7 @@ fn synthetic_pattern_offset7() -> Vec<u8> {
 
 /// DSS7 file of regular pattern records `(pathname, type, internal header, values)`.
 fn build_dss7_patterns(recs: &[(&str, i32, Vec<i32>, &[f64])]) -> Vec<u8> {
-    use dss7_common::{build, set_word, Rec, Spec};
+    use dss7_common::{Rec, Spec, build, set_word};
     let built = build(&Spec {
         recs: recs.iter().map(|(p, t, _, _)| Rec::live(p, *t)).collect(),
         ..Default::default()

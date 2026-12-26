@@ -10,10 +10,10 @@
 //! untouched (0 on a fresh handle).
 
 use super::{Areas, Engine, Session};
-use crate::dss7::write::location::{check_common, LocationFields, LocationInput};
-use crate::dss7::write::{validate_pd_pathname, WriteError, WriteOptions, WriteReport};
 use crate::dss7::RecordRef;
-use crate::location::{location_pathname, LOCATION};
+use crate::dss7::write::location::{LocationFields, LocationInput, check_common};
+use crate::dss7::write::{WriteError, WriteOptions, WriteReport, validate_pd_pathname};
+use crate::location::{LOCATION, location_pathname};
 use std::fs::File;
 
 /// `zlocationStore()`: `int values1[30]`, 12 of them coordinates and codes, and the
@@ -30,7 +30,9 @@ const LOC_BOUND_ELEV: usize = 88;
 fn pack(b: &[u8], ints: usize) -> Vec<i32> {
     let mut buf = b.to_vec();
     buf.resize(ints * 4, 0);
-    buf.chunks_exact(4)
+    buf.as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect()
 }
@@ -176,15 +178,15 @@ pub(crate) fn plan_location(input: &LocationInput) -> Result<Vec<u8>, WriteError
         WriteError::BadPathname("the pathname has no A and B parts (fewer than three '/')".into())
     })?;
     validate_pd_pathname(&lp)?;
-    if let Some(tz) = input.time_zone {
-        if tz.len() > MAX_TIME_ZONE_BYTES {
-            // zlocationStore() line 220 would silently drop it.
-            return Err(WriteError::BadInput(format!(
-                "time_zone is {} bytes; the writer stores at most {MAX_TIME_ZONE_BYTES} (heclib \
+    if let Some(tz) = input.time_zone
+        && tz.len() > MAX_TIME_ZONE_BYTES
+    {
+        // zlocationStore() line 220 would silently drop it.
+        return Err(WriteError::BadInput(format!(
+            "time_zone is {} bytes; the writer stores at most {MAX_TIME_ZONE_BYTES} (heclib \
                  silently stores none above 72)",
-                tz.len()
-            )));
-        }
+            tz.len()
+        )));
     }
     if input.supplemental.is_some_and(|s| s.len() >= (1 << 26)) {
         return Err(WriteError::BadInput("supplemental text is too long".into()));

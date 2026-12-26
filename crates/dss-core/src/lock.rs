@@ -476,11 +476,11 @@ mod sys {
                     return Err(io::Error::new(
                         io::ErrorKind::UnexpectedEof,
                         "lock word past end of file",
-                    ))
+                    ));
                 }
                 Ok(n) => done += n,
                 Err(e) if e.raw_os_error() == Some(ERROR_LOCK_VIOLATION) => {
-                    return Ok(Probe::Held(None))
+                    return Ok(Probe::Held(None));
                 }
                 Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
                 Err(e) => return Err(e),
@@ -497,7 +497,7 @@ mod sys {
 #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
 mod sys {
     use super::Probe;
-    use nix::fcntl::{fcntl, FcntlArg};
+    use nix::fcntl::{FcntlArg, fcntl};
     use nix::libc;
     use std::fs::File;
     use std::io;

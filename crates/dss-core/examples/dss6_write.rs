@@ -18,9 +18,9 @@
 //!
 //! Point it only at new files or copies (never at golden files).
 
-use dss_core::dss6::interval::parse_d_part;
-use dss_core::dss6::write::{check_file6, create_dss6, write_its6, write_rts6, ItsInput, ItsMode};
 use dss_core::dss6::Dss6File;
+use dss_core::dss6::interval::parse_d_part;
+use dss_core::dss6::write::{ItsInput, ItsMode, check_file6, create_dss6, write_its6, write_rts6};
 use dss_core::dss7::write::{FaultPoint, RtsInput, RtsValues, WriteOptions, WriteStep};
 use std::process::ExitCode;
 

@@ -18,11 +18,11 @@
 
 mod dss7_common;
 
-use dss7_common::{build, set_word, Rec, Spec};
-use dss_core::dss7::{
-    info::key, CatalogOptions, ChainState, Dss7Error, Dss7File, InfoProblem, TsError,
-};
 use dss_core::TsValues;
+use dss_core::dss7::{
+    CatalogOptions, ChainState, Dss7Error, Dss7File, InfoProblem, TsError, info::key,
+};
+use dss7_common::{Rec, Spec, build, set_word};
 
 const REACHABLE: &str = "/RECOVERY/REACHABLE/FLOW/TS-PATTERN/1HOUR/SYN/";
 const ORPHAN: &str = "/RECOVERY/ORPHAN/FLOW/TS-PATTERN/1HOUR/SYN/";

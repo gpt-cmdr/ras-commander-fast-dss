@@ -7,7 +7,7 @@ use std::fs::{File, OpenOptions};
 use std::path::{Path, PathBuf};
 
 use dss_core::dss6::write::{self as w6, Dss6IrregularPattern, WriteError};
-use dss_core::dss7::write::{set_write_clock, PatternInput, RtsValues, SyncMode, WriteOptions};
+use dss_core::dss7::write::{PatternInput, RtsValues, SyncMode, WriteOptions, set_write_clock};
 
 fn tmp(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("p66_held_{}_{name}", std::process::id()));

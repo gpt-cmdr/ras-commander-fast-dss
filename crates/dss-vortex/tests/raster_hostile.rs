@@ -1,7 +1,7 @@
 //! Malformed and oversized rasters give typed errors, not panics or aborts. Deterministic.
 
-use dss_vortex::source::raster::{Limits, RasterFile, ReadOptions, UnknownCrs};
 use dss_vortex::VortexError;
+use dss_vortex::source::raster::{Limits, RasterFile, ReadOptions, UnknownCrs};
 use std::fs;
 use std::path::{Path, PathBuf};
 

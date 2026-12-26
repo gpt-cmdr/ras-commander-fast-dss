@@ -15,8 +15,8 @@
 use dss_core::dss6::{CatalogOptions, Dss6File, InfoCheck, TsError, TsLayout, TsReadOptions};
 use std::collections::BTreeMap;
 use std::io::Write as _;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Instant, UNIX_EPOCH};
 
 fn stat(path: &str) -> Option<(u64, u128)> {
@@ -176,11 +176,11 @@ fn run_file(task: &str, path: &str, max: usize, details: &Mutex<Option<std::fs::
     })();
     let after = stat(path);
     let unchanged = before.is_some() && before == after;
-    if !det.is_empty() {
-        if let Some(f) = details.lock().unwrap().as_mut() {
-            for d in det {
-                let _ = writeln!(f, "{d}");
-            }
+    if !det.is_empty()
+        && let Some(f) = details.lock().unwrap().as_mut()
+    {
+        for d in det {
+            let _ = writeln!(f, "{d}");
         }
     }
     let counts: Vec<String> = c.iter().map(|(k, v)| format!("\"{k}\":{v}")).collect();
@@ -231,13 +231,15 @@ fn dss6_ts_corpus() {
     let next = AtomicUsize::new(0);
     std::thread::scope(|s| {
         for _ in 0..threads {
-            s.spawn(|| loop {
-                let i = next.fetch_add(1, Ordering::SeqCst);
-                let Some((task, path)) = list.get(i) else {
-                    break;
-                };
-                let line = run_file(task, path, max, &details);
-                writeln!(out.lock().unwrap(), "{line}").unwrap();
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    let Some((task, path)) = list.get(i) else {
+                        break;
+                    };
+                    let line = run_file(task, path, max, &details);
+                    writeln!(out.lock().unwrap(), "{line}").unwrap();
+                }
             });
         }
     });

@@ -25,9 +25,9 @@
 //!   (a fresh heclib handle holds 0; HEC leaves a value from an earlier time-series write
 //!   on the same handle).
 
-use super::{block, Areas, Engine, Prepared, Session};
+use super::{Areas, Engine, Prepared, Session, block};
 use crate::dss7::write::path::validate_pd_pathname;
-use crate::dss7::write::pd::{check_common, PdInput};
+use crate::dss7::write::pd::{PdInput, check_common};
 use crate::dss7::write::{BlockReport, WriteError, WriteOptions, WriteReport};
 use crate::paireddata::{PD, PDD};
 use std::fs::File;
@@ -86,7 +86,9 @@ pub(crate) fn check_elev_units(input: &PdInput) -> Result<bool, WriteError> {
 fn bytes_to_ints(b: &[u8], ints: usize) -> Vec<i32> {
     let mut buf = b.to_vec();
     buf.resize(ints * 4, 0);
-    buf.chunks_exact(4)
+    buf.as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect()
 }

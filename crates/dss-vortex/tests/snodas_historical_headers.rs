@@ -11,7 +11,7 @@
 //! precipitation boundary), and 2019-02-04 and 2019-02-05 (the melt and sublimation boundary);
 //! `fixtures/public/README.md` gives each one's tar URL and SHA-256.
 
-use dss_vortex::import::{open_source, OpenOptions};
+use dss_vortex::import::{OpenOptions, open_source};
 use dss_vortex::source::snodas::{self, Grid, SnodasFile, SnodasOptions, SnodasTimes};
 use dss_vortex::{DataType, FrameTime, VortexError};
 use std::io::Read;
@@ -382,9 +382,10 @@ fn a_historical_convention_after_its_end_is_refused() {
             assert!(error.contains(words), "{stem}: {error}");
         }
         assert!(g.time_and_type(options(SnodasTimes::Vortex)).is_ok());
-        assert!(g
-            .time_and_type(options(SnodasTimes::HeaderAsStated))
-            .is_ok());
+        assert!(
+            g.time_and_type(options(SnodasTimes::HeaderAsStated))
+                .is_ok()
+        );
     }
 }
 

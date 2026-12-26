@@ -7,7 +7,7 @@
 //! record are filled with garbage so tests notice if a reader uses them.
 #![allow(dead_code)]
 
-use dss_core::dss6::{pathname_hash, ReadAt};
+use dss_core::dss6::{ReadAt, pathname_hash};
 use std::cell::RefCell;
 use std::io;
 
@@ -290,7 +290,7 @@ pub fn build(recs: &[Rec], o: &Opts) -> Built {
     for r in 0..nrec {
         let rec = &w.words[r * 127..r * 127 + 127];
         if r as i64 + 1 == lock_record {
-            bytes.extend(std::iter::repeat(0xA5u8).take(512));
+            bytes.extend(std::iter::repeat_n(0xA5u8, 512));
             continue;
         }
         for v in rec {

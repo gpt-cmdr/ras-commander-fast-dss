@@ -13,10 +13,10 @@
 //! The `.prj` keeps its text verbatim. `importFromESRI` in GDAL also renames some fields, which the
 //! comparison with Vortex shows does not change what the CRS is on the samples it reads.
 
-use super::{alloc_zeroed, geokeys, is_wkt1_crs, CrsResolution, Decoded, Limits};
+use super::{CrsResolution, Decoded, Limits, alloc_zeroed, geokeys, is_wkt1_crs};
+use crate::GeoTransform;
 use crate::error::VortexError;
 use crate::frame::Crs;
-use crate::GeoTransform;
 use std::path::Path;
 
 const FORMAT: &str = "ASCII grid";
@@ -158,15 +158,16 @@ fn transform(h: &Header, nx: usize, ny: usize) -> Result<GeoTransform, VortexErr
         return Err(malformed(format!("cell size {dx} x {dy} is not positive")));
     }
     let (ny_f, center) = (ny as f64, h.xllcenter.is_some());
-    let (x, y) =
-        match (h.xllcorner, h.yllcorner, h.xllcenter, h.yllcenter) {
-            (Some(x), Some(y), None, None) => (number(x, "xllcorner")?, number(y, "yllcorner")?),
-            (None, None, Some(x), Some(y)) => (number(x, "xllcenter")?, number(y, "yllcenter")?),
-            _ => return Err(refused(
+    let (x, y) = match (h.xllcorner, h.yllcorner, h.xllcenter, h.yllcenter) {
+        (Some(x), Some(y), None, None) => (number(x, "xllcorner")?, number(y, "yllcorner")?),
+        (None, None, Some(x), Some(y)) => (number(x, "xllcenter")?, number(y, "yllcenter")?),
+        _ => {
+            return Err(refused(
                 "georeference",
                 "needs xllcorner and yllcorner, or xllcenter and yllcenter; GDAL reads origin 0",
-            )),
-        };
+            ));
+        }
+    };
     if center {
         return Ok(GeoTransform::axis_aligned(
             x - 0.5 * dx,

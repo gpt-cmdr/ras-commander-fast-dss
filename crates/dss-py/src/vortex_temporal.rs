@@ -3,7 +3,7 @@
 //!
 //! Runs release the GIL, as other writes do here. A progress callback takes it for its call only.
 
-use super::{ctx, write_err, BindErr, DssError, DssFormatError, DssUnsupportedRecordError};
+use super::{BindErr, DssError, DssFormatError, DssUnsupportedRecordError, ctx, write_err};
 use dss_vortex::import::Failure;
 use dss_vortex::sink_dss::Parts;
 use dss_vortex::temporal::{
@@ -29,7 +29,7 @@ fn data_type_of(text: Option<&str>) -> PyResult<Option<DataType>> {
         Some(other) => {
             return Err(PyValueError::new_err(format!(
                 "data_type must be PER-AVER, PER-CUM, INST-VAL or INST-CUM, not {other:?}"
-            )))
+            )));
         }
     })
 }

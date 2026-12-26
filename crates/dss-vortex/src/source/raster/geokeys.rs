@@ -15,9 +15,9 @@
 //! two must be compared and agree: GDAL prefers an EPSG code over a citation, so keys that cannot
 //! be read must not license the text.
 
-use super::geotiff::{malformed, Entry, Tiff};
-use super::{is_wkt1_crs, CrsResolution};
-use crate::crs::wkt::{wkt_facts, WktFacts};
+use super::geotiff::{Entry, Tiff, malformed};
+use super::{CrsResolution, is_wkt1_crs};
+use crate::crs::wkt::{WktFacts, wkt_facts};
 use crate::crs::{CrsDef, Datum, Projection};
 use crate::error::VortexError;
 use crate::frame::{Crs, NamedCrs};
@@ -297,16 +297,16 @@ impl<'a> GeoTags<'a> {
     fn pe_string(&self) -> Result<Option<&'a str>, String> {
         let mut found = None;
         for id in [GT_CITATION, PCS_CITATION] {
-            if let Some(text) = self.text(id)? {
-                if let Some(at) = text.find(PE_PREFIX) {
-                    let tail = &text[at + PE_PREFIX.len()..];
-                    let end = tail.find('|').unwrap_or(tail.len());
-                    let wkt = &tail[..end];
-                    if found.is_some_and(|f| f != wkt) {
-                        return Err("two citations state different WKT".to_string());
-                    }
-                    found = Some(wkt);
+            if let Some(text) = self.text(id)?
+                && let Some(at) = text.find(PE_PREFIX)
+            {
+                let tail = &text[at + PE_PREFIX.len()..];
+                let end = tail.find('|').unwrap_or(tail.len());
+                let wkt = &tail[..end];
+                if found.is_some_and(|f| f != wkt) {
+                    return Err("two citations state different WKT".to_string());
                 }
+                found = Some(wkt);
             }
         }
         Ok(found)
@@ -432,12 +432,12 @@ fn geographic(k: &GeoTags) -> Result<(Datum, f64, f64), String> {
         } else {
             Datum::Nad83
         };
-        if let Some(name) = citation.and_then(citation_datum) {
-            if Datum::classify_stated(name, a, rf, None, None, None, None) != datum {
-                return Err(format!(
-                    "the citation's datum {name} disagrees with the EPSG code"
-                ));
-            }
+        if let Some(name) = citation.and_then(citation_datum)
+            && Datum::classify_stated(name, a, rf, None, None, None, None) != datum
+        {
+            return Err(format!(
+                "the citation's datum {name} disagrees with the EPSG code"
+            ));
         }
         return Ok((datum, a, rf));
     }
@@ -685,19 +685,19 @@ fn epsg_utm(k: &GeoTags, pcs: u16, utm: EpsgUtm) -> Result<CrsDef, String> {
         .into_iter()
         .zip(codes)
     {
-        if let Some(code) = k.short(id)? {
-            if code != expected {
-                return Err(format!("EPSG:{pcs} with geographic code {code}"));
-            }
+        if let Some(code) = k.short(id)?
+            && code != expected
+        {
+            return Err(format!("EPSG:{pcs} with geographic code {code}"));
         }
     }
     if explicit_ellipsoid(k)?.is_some_and(|e| e != (a, rf)) {
         return Err(format!("EPSG:{pcs} with another ellipsoid"));
     }
-    if let Some(name) = k.text(GEOG_CITATION)?.and_then(citation_datum) {
-        if Datum::classify_stated(name, a, rf, None, None, None, None) != datum {
-            return Err(format!("EPSG:{pcs} with the citation's datum {name}"));
-        }
+    if let Some(name) = k.text(GEOG_CITATION)?.and_then(citation_datum)
+        && Datum::classify_stated(name, a, rf, None, None, None, None) != datum
+    {
+        return Err(format!("EPSG:{pcs} with the citation's datum {name}"));
     }
     CrsDef::utm(datum, a, rf, u32::from(utm.zone), utm.south)
         .ok_or_else(|| format!("EPSG:{pcs} is not a UTM zone"))
@@ -738,20 +738,20 @@ fn epsg_5070(k: &GeoTags) -> Result<CrsDef, String> {
         (GEOG_DATUM, 6269),
         (GEOG_ELLIPSOID, 7019),
     ] {
-        if let Some(code) = k.short(id)? {
-            if code != nad83 {
-                return Err(format!("EPSG:5070 with geographic code {code}"));
-            }
+        if let Some(code) = k.short(id)?
+            && code != nad83
+        {
+            return Err(format!("EPSG:5070 with geographic code {code}"));
         }
     }
     let shg = CrsDef::shg();
     if explicit_ellipsoid(k)?.is_some_and(|e| e != (shg.a, shg.rf)) {
         return Err("EPSG:5070 with another ellipsoid".to_string());
     }
-    if let Some(name) = k.text(GEOG_CITATION)?.and_then(citation_datum) {
-        if Datum::classify_stated(name, shg.a, shg.rf, None, None, None, None) != shg.datum {
-            return Err(format!("EPSG:5070 with the citation's datum {name}"));
-        }
+    if let Some(name) = k.text(GEOG_CITATION)?.and_then(citation_datum)
+        && Datum::classify_stated(name, shg.a, shg.rf, None, None, None, None) != shg.datum
+    {
+        return Err(format!("EPSG:5070 with the citation's datum {name}"));
     }
     Ok(shg)
 }

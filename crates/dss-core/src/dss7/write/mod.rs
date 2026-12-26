@@ -55,12 +55,12 @@ pub use location::LocationInput;
 pub use path::pseudo_e_part;
 pub use path::validate_pd_pathname;
 pub use path::{
-    irregular_e_part, regular_e_part, validate_its_pathname, validate_rts_pathname, ItsPathname,
-    RtsPathname, MAX_PART_BYTES, MAX_WRITE_PATHNAME_BYTES,
+    ItsPathname, MAX_PART_BYTES, MAX_WRITE_PATHNAME_BYTES, RtsPathname, irregular_e_part,
+    regular_e_part, validate_its_pathname, validate_rts_pathname,
 };
 pub use pd::{PdArrays, PdInput};
 pub use profile::{ProfileArrays, ProfileInput};
-pub use variants::{PatternInput, TsNotes, TsVariants, MAX_ELEMENT_WORDS};
+pub use variants::{MAX_ELEMENT_WORDS, PatternInput, TsNotes, TsVariants};
 
 use crate::dss7::{Dss7Error, TsError};
 use crate::lock::{LockError, LockPolicy, LockRefusal};
@@ -752,9 +752,9 @@ pub(crate) fn copy_out_fault(step: &'static str) -> Result<(), WriteError> {
 /// Fault injection for publication tests: only with the `test-hooks` feature.
 #[cfg(feature = "test-hooks")]
 #[doc(hidden)]
-pub use crate::publish::{link_attempts, set_publish_faults, PublishFault};
+pub use crate::publish::{PublishFault, link_attempts, set_publish_faults};
 #[doc(hidden)]
-pub use crate::publish::{set_publish_hook, PublishHook, PublishPoint};
+pub use crate::publish::{PublishHook, PublishPoint, set_publish_hook};
 pub use crate::publish::{PublishRefusal, RenameAttempt};
 
 pub(crate) fn copy_out_fault_is(steps: &[&'static str]) -> Option<&'static str> {
@@ -1045,8 +1045,8 @@ pub(crate) fn pd_elev_units(input: &PdInput) -> Result<bool, WriteError> {
 // ---------------------------------------------------------------------------------
 
 pub use crate::grid_write::{
-    grid_statistics, AlbersParameters, GridCompression, GridInput, GridPlan, GridProjection,
-    GridStatistics, GridWriteError, SpecifiedReference,
+    AlbersParameters, GridCompression, GridInput, GridPlan, GridProjection, GridStatistics,
+    GridWriteError, SpecifiedReference, grid_statistics,
 };
 
 impl From<crate::grid_write::GridWriteError> for WriteError {

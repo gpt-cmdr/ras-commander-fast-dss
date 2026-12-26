@@ -10,12 +10,12 @@
 //! can run on any number of threads with the same result. The caller decides how many, from
 //! [`chunk_cost`] and its memory budget; a thread the OS will not start is a typed refusal.
 
-use super::transformer::{cpp_max, cpp_min, Direction, GenImg};
+use super::transformer::{Direction, GenImg, cpp_max, cpp_min};
 use super::window::Chunk;
-use super::{alloc_filled, Method, WorkingType};
+use super::{Method, WorkingType, alloc_filled};
 use crate::error::VortexError;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 /// `SRC_DENSITY_THRESHOLD`, `BAND_DENSITY_THRESHOLD` and the `f32` literal of `GWKGetPixelRow`.
 const BAND_DENSITY_THRESHOLD: f64 = 0.0000000001;
@@ -590,11 +590,7 @@ impl<'a> Kernel<'a> {
         s.calculated.iter_mut().for_each(|c| *c = false);
         let tent = |v: f64| -> f64 {
             let a = v.abs();
-            if a <= 1.0 {
-                1.0 - a
-            } else {
-                0.0
-            }
+            if a <= 1.0 { 1.0 - a } else { 0.0 }
         };
         let mut j = i64::from(self.filt_y);
         let mut j_max = i64::from(self.y_radius);

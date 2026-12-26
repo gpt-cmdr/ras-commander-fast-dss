@@ -4,10 +4,10 @@
 //! Usage: p71_dump <input> <out-dir> [--snodas-times header] [--snodas-georef header]
 //!
 //! Writes `frames.json` (a list, or a refusal) and `NNN.f32` (little-endian cell bits) per frame.
-use dss_vortex::import::{open_source, OpenOptions};
+use dss_vortex::import::{OpenOptions, open_source};
 use dss_vortex::source::snodas::{SnodasGeoreference, SnodasTimes};
 use dss_vortex::{Crs, FrameTime, VortexError};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::path::Path;
 
 fn crs_text(crs: &Crs) -> String {

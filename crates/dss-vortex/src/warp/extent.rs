@@ -2,7 +2,7 @@
 //! (`apps/gdalwarp_lib.cpp`) and `GDALSuggestedWarpOutput2` (`alg/gdaltransformer.cpp`),
 //! GDAL 3.2.1. Snapping of a stated envelope is `Resampler.java`'s and lives in `mod.rs`.
 
-use super::transformer::{cpp_max, cpp_min, Direction, GenImg, Gt};
+use super::transformer::{Direction, GenImg, Gt, cpp_max, cpp_min};
 use crate::error::VortexError;
 
 fn refused(reason: impl Into<String>) -> VortexError {

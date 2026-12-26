@@ -13,9 +13,9 @@
 
 mod dss6_ts_support;
 
-use dss6_ts_support::{f32w, its_header, jul, rts_header, secs, ts_file, Payload, Rec};
-use dss_core::dss6::{DatasetOptions, Dss6File, ReadAt};
 use dss_core::TsValues;
+use dss_core::dss6::{DatasetOptions, Dss6File, ReadAt};
+use dss6_ts_support::{Payload, Rec, f32w, its_header, jul, rts_header, secs, ts_file};
 
 /// (units, data type) per month block, all distinct so first, middle and last differ.
 const HEADERS: [(&str, &str); 3] = [

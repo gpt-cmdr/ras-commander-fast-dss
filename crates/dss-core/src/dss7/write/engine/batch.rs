@@ -26,10 +26,10 @@
 //! [`SyncMode::Step`]: crate::dss7::write::SyncMode::Step
 //! [`BatchReport::failed`]: crate::dss7::write::BatchReport::failed
 
-use super::pd::{pd_body, PdPlan};
+use super::pd::{PdPlan, pd_body};
 use super::variants::{its_v_body, rts_v_body};
 use super::*;
-use crate::dss7::write::variants::{check_extras, TsVariants};
+use crate::dss7::write::variants::{TsVariants, check_extras};
 use crate::dss7::write::{BatchItem, BatchReport};
 
 enum Planned {
@@ -89,7 +89,7 @@ pub(in crate::dss7::write) fn write_batch(
                 return Ok(BatchReport {
                     reports: Vec::new(),
                     failed: Some((i, e)),
-                })
+                });
             }
         }
     }

@@ -33,9 +33,9 @@
 //! order, duplicates and deleted copies only ever feed `min`/`max`). The bin-date and
 //! block-length steps that follow are unchanged in `Dss7File::dataset_date_range`.
 
+use super::Dss7Catalog;
 use super::interval as iv;
 use super::ts::path_parts;
-use super::Dss7Catalog;
 use std::collections::HashMap;
 use std::fmt;
 use std::sync::OnceLock;

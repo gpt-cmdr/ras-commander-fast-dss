@@ -8,7 +8,7 @@
 //! grid, ZLIB compressed. `fixtures/public/real_grid_monolith.json` holds what Monolith's
 //! `HecDss.get` returned for each record; Monolith is not run here. No dependency is
 //! added: the test carries a minimal JSON reader and SHA-256.
-use dss_core::{dss6::Dss6File, dss7::Dss7File, time, Grid, GridType, GRID_UNDEFINED};
+use dss_core::{GRID_UNDEFINED, Grid, GridType, dss6::Dss6File, dss7::Dss7File, time};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -208,7 +208,7 @@ fn sha256(data: &[u8]) -> String {
         m.push(0);
     }
     m.extend_from_slice(&((data.len() as u64) * 8).to_be_bytes());
-    for chunk in m.chunks_exact(64) {
+    for chunk in m.as_chunks::<64>().0 {
         let mut w = [0u32; 64];
         for t in 0..16 {
             w[t] = u32::from_be_bytes(chunk[4 * t..4 * t + 4].try_into().unwrap());

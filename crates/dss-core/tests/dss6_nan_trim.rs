@@ -13,11 +13,11 @@
 
 mod dss6_ts_support;
 
-use dss6_ts_support::{f32w, f64w, rts_header, secs, ts_file, Payload, Rec};
 use dss_core::dss6::dataset::trim_missing;
 use dss_core::dss6::{DatasetOptions, Dss6File, NoDataPolicy, TsReadOptions};
 use dss_core::timeseries::TsValues;
-use dss_core::{is_hec_missing, is_missing, TimeSeries, TsKind};
+use dss_core::{TimeSeries, TsKind, is_hec_missing, is_missing};
+use dss6_ts_support::{Payload, Rec, f32w, f64w, rts_header, secs, ts_file};
 use std::path::PathBuf;
 
 /// Float block: -902, -FLT_MAX, -901, NaN, 4.0 ..= 361.0, NaN, -FLT_MAX, -902, -901.

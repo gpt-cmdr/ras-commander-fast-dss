@@ -27,7 +27,7 @@ use crate::error::VortexError;
 use crate::import::{GridSource, SourceGridDef, StepMeta};
 use crate::products::window::{self, Accumulation};
 use crate::products::{self, Step, TableEntry, Variable, WindowRule};
-use crate::source::grib::{frame_time, Georeference, Limits};
+use crate::source::grib::{Georeference, Limits, frame_time};
 use crate::{Crs, GeoTransform, GridFrame, GridFrameParts, RowOrder};
 use pds::ProductDefinition;
 use scan::Message;
@@ -265,7 +265,7 @@ impl Grib1File {
         }
         // CoordinateTimeIntv.getTimeIntervalName: one length names the variable; several are
         // "Mixed_intervals", which no Stage IV file has.
-        let length = found[0].1 .2 - found[0].1 .1;
+        let length = found[0].1.2 - found[0].1.1;
         if found.iter().any(|(_, (_, s, e))| e - s != length) {
             for (index, _) in found {
                 unlisted.push((
@@ -282,7 +282,7 @@ impl Grib1File {
         }
         if found
             .iter()
-            .any(|(_, (p, _, _))| p.level != found[0].1 .0.level)
+            .any(|(_, (p, _, _))| p.level != found[0].1.0.level)
         {
             for (index, _) in found {
                 unlisted.push((

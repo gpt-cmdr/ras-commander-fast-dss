@@ -1358,7 +1358,7 @@ fn plan_output(request: &ImportRequest) -> Result<(u8, bool), ImportError> {
                      version"
                     ),
                 },
-            )))
+            )));
         }
         (Some(have), _) => have,
         (None, Some(want)) => want,
@@ -1370,13 +1370,12 @@ fn plan_output(request: &ImportRequest) -> Result<(u8, bool), ImportError> {
         .output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
+        && !parent.is_dir()
     {
-        if !parent.is_dir() {
-            return Err(bad(format!(
-                "output folder {} does not exist",
-                parent.display()
-            )));
-        }
+        return Err(bad(format!(
+            "output folder {} does not exist",
+            parent.display()
+        )));
     }
     Ok((version, existing.is_some()))
 }
@@ -1394,16 +1393,16 @@ fn name_step(
         WindowRule::Accumulation(wanted) => Some(wanted),
         _ => None,
     };
-    if let (Some(wanted), Some(stated)) = (accumulation, request.data_type) {
-        if stated != DataType::PerCum {
-            return Err(VortexError::Refused {
-                what: format!("data type of {variable}"),
-                reason: format!(
-                    "a stated accumulation of {} is PER-CUM, and {stated:?} was stated",
-                    wanted.name()
-                ),
-            });
-        }
+    if let (Some(wanted), Some(stated)) = (accumulation, request.data_type)
+        && stated != DataType::PerCum
+    {
+        return Err(VortexError::Refused {
+            what: format!("data type of {variable}"),
+            reason: format!(
+                "a stated accumulation of {} is PER-CUM, and {stated:?} was stated",
+                wanted.name()
+            ),
+        });
     }
     if version == 6
         && request.data_type == Some(DataType::InstVal)
@@ -1505,18 +1504,18 @@ fn check_accumulation(
         )));
     }
     // Before the conversion check: years are refused as what they are, whatever a label says.
-    if !source_units_convert(source_units) {
-        if let Some(why) = window::not_a_rain_depth(variable, source_units) {
-            return Err(refuse(why));
-        }
+    if !source_units_convert(source_units)
+        && let Some(why) = window::not_a_rain_depth(variable, source_units)
+    {
+        return Err(refuse(why));
     }
-    if let Some(label) = label {
-        if !units::parse_unit(Some(label)).is_some_and(window::is_depth_unit) {
-            return Err(refuse(format!(
-                "units {label:?} are not a depth, and a stated accumulation stores a depth. A label \
+    if let Some(label) = label
+        && !units::parse_unit(Some(label)).is_some_and(window::is_depth_unit)
+    {
+        return Err(refuse(format!(
+            "units {label:?} are not a depth, and a stated accumulation stores a depth. A label \
                  relabels and does not convert"
-            )));
-        }
+        )));
     }
     if meaning.conversion != units::Conversion::None {
         return Err(refuse(format!(
@@ -1814,7 +1813,7 @@ fn run_records(
                 // A read the caller stopped fails as a refusal of that read. No write of this record
                 // had begun, so it is the run that was stopped, and nothing is in doubt.
                 Err(Failure::Vortex(_)) if stop_asked(request, &path) => {
-                    return Err(stop(Failure::Stopped, &mut completed))
+                    return Err(stop(Failure::Stopped, &mut completed));
                 }
                 Err(failure) => return Err(stop(failure, &mut completed)),
             }

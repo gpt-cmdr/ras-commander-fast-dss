@@ -195,17 +195,17 @@ pub fn digest(bytes: &[u8]) -> Digest {
                         hash_err(&mut h, &e);
                     }
                 }
-                if let Some(k) = dataset_key(&p) {
-                    if seen.insert(k) {
-                        match f.read_dataset(&p, None, true) {
-                            Ok(r) => {
-                                d.datasets += 1;
-                                d.values += hash_ts(&mut h, &r);
-                            }
-                            Err(e) => {
-                                d.errors += 1;
-                                hash_err(&mut h, &e);
-                            }
+                if let Some(k) = dataset_key(&p)
+                    && seen.insert(k)
+                {
+                    match f.read_dataset(&p, None, true) {
+                        Ok(r) => {
+                            d.datasets += 1;
+                            d.values += hash_ts(&mut h, &r);
+                        }
+                        Err(e) => {
+                            d.errors += 1;
+                            hash_err(&mut h, &e);
                         }
                     }
                 }

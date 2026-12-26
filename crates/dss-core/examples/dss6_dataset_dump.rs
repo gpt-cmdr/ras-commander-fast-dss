@@ -10,7 +10,7 @@
 //! `<id>.times.bin` (i64 seconds) and `<id>.quality.bin`. Output holds pathnames: keep it
 //! on local scratch storage.
 
-use dss_core::dss6::{interval, DatasetIndex, DatasetOptions, Dss6File};
+use dss_core::dss6::{DatasetIndex, DatasetOptions, Dss6File, interval};
 use std::io::Write;
 use std::time::Instant;
 
@@ -30,7 +30,9 @@ fn parse_time(s: &str) -> Option<i64> {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let a: Vec<String> = std::env::args().collect();
     if a.len() < 4 {
-        eprintln!("usage: dss6_dataset_dump <file.dss> <requests.tsv> <out-dir> [--catalog-blocks] [--trim]");
+        eprintln!(
+            "usage: dss6_dataset_dump <file.dss> <requests.tsv> <out-dir> [--catalog-blocks] [--trim]"
+        );
         std::process::exit(2);
     }
     let catalog_blocks = a.iter().any(|x| x == "--catalog-blocks");

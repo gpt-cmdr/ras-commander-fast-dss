@@ -22,7 +22,7 @@
 
 use super::archive::{self, ZipEntry};
 use super::bil::{BilFile, BilNaming, BilParts, MAX_SIDECAR};
-use super::raster::{apply_pam_nodata, RasterFile, ReadOptions};
+use super::raster::{RasterFile, ReadOptions, apply_pam_nodata};
 use crate::error::VortexError;
 use crate::frame::GridFrame;
 
@@ -206,15 +206,13 @@ pub fn read_zip_with(
         let mut options = options;
         options.limits.max_cells = options.limits.max_cells.min(left_cells);
         // A refusal under a cap the budget set says so, as the decoder's own text names only the cap.
-        let over_budget = |e: VortexError| {
-            match e {
+        let over_budget = |e: VortexError| match e {
             VortexError::Refused { what, reason } if capped => archive_refused(format!(
                 "{what}: {reason}; the archive's limit of {} decoded bytes leaves {left_cells} cells \
                  for {}",
                 budget.max_decoded_bytes, entry.name
             )),
             other => other,
-        }
         };
         let name = entry.name.as_str();
         let stem = &name[..name.rfind('.').unwrap_or(name.len())];

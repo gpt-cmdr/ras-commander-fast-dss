@@ -58,6 +58,6 @@ pub mod run;
 pub use cells::{Operation, Thresholds};
 pub use dss_source::DssSource;
 pub use run::{
-    calculate, calculate_raster, clip, normalize, sanitize, ClipBounds, ClipRequest, IntervalNote,
-    NormalizeOutcome, NormalizeRequest, OutputOptions, RasterRequest, ToolRecord,
+    ClipBounds, ClipRequest, IntervalNote, NormalizeOutcome, NormalizeRequest, OutputOptions,
+    RasterRequest, ToolRecord, calculate, calculate_raster, clip, normalize, sanitize,
 };

@@ -7,13 +7,13 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use dss_core::dss6::write as w6;
+use dss_core::dss7::Dss7File;
 use dss_core::dss7::interval::ymd_to_julian;
 use dss_core::dss7::write::{
-    create_dss7, write_its, write_its_variants, write_profile, write_rts, write_rts_variants,
     BlockOutcome, ItsInput, LocationInput, ProfileArrays, ProfileInput, RtsInput, RtsValues,
-    TsVariants, WriteError, WriteOptions,
+    TsVariants, WriteError, WriteOptions, create_dss7, write_its, write_its_variants,
+    write_profile, write_rts, write_rts_variants,
 };
-use dss_core::dss7::Dss7File;
 
 fn tmp(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("atomic_refusal_{}_{name}", std::process::id()));
@@ -229,16 +229,18 @@ fn dss6_no_op_at_the_address_limit() {
     let before = ends(&p, head);
     for input in [&one, &two] {
         let r = w6::write_rts6(&p, input, &opts()).unwrap();
-        assert!(r
-            .blocks
-            .iter()
-            .all(|b| b.outcome == BlockOutcome::Unchanged));
+        assert!(
+            r.blocks
+                .iter()
+                .all(|b| b.outcome == BlockOutcome::Unchanged)
+        );
     }
     let r = w6::write_location6(&p, &location, &opts()).unwrap();
-    assert!(r
-        .blocks
-        .iter()
-        .all(|b| b.outcome == BlockOutcome::Unchanged));
+    assert!(
+        r.blocks
+            .iter()
+            .all(|b| b.outcome == BlockOutcome::Unchanged)
+    );
     assert!(before == ends(&p, head), "a no-op changed the file");
     // Real growth: a single record, then a planned write whose second record changes.
     let new_one = RtsInput::new(

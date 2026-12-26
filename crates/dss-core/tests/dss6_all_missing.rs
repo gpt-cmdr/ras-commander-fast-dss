@@ -23,9 +23,9 @@
 
 mod dss6_ts_support;
 
-use dss6_ts_support::{f32w, f64w, rts_header, ts_file, Payload, Rec};
 use dss_core::dss6::{DatasetOptions, Dss6File};
 use dss_core::timeseries::TsValues;
+use dss6_ts_support::{Payload, Rec, f32w, f64w, rts_header, ts_file};
 use std::path::PathBuf;
 
 /// RTS (float) daily block of 2000 (366 values), every value -901.

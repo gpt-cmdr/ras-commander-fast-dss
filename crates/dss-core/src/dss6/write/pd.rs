@@ -20,10 +20,10 @@
 //! - `KIPREC` from `zset6('PREC')` (`zpdStore6()` lines 165-171): `10·x + y`, or -1
 //!   (an x precision of 0 is refused: HEC stores -1 for it).
 
-use super::engine::{blank_padded, Engine, Found, Lookup, Record6, I_NUHE, I_TYPE};
+use super::engine::{Engine, Found, I_NUHE, I_TYPE, Lookup, Record6, blank_padded};
 use super::path::check_string;
-use crate::dss7::write::pd::{check_common, PdInput};
-use crate::dss7::write::{validate_pd_pathname, BlockReport, WriteError};
+use crate::dss7::write::pd::{PdInput, check_common};
+use crate::dss7::write::{BlockReport, WriteError, validate_pd_pathname};
 use crate::paireddata::{PD, PDD};
 
 /// `zspdi6.f` line 366: at most 100 curves in one DSS6 record.

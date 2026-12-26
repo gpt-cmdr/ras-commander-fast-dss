@@ -10,8 +10,8 @@
 //! output contains pathnames, so keep it on local scratch storage. `--max N` samples about
 //! `N` records evenly in catalog order. The file is opened read-only.
 
-use dss_core::dss6::{CatalogOptions, Dss6File, InfoCheck, TsError, TsReadOptions};
 use dss_core::TsValues;
+use dss_core::dss6::{CatalogOptions, Dss6File, InfoCheck, TsError, TsReadOptions};
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::time::Instant;
@@ -135,13 +135,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     r.time_zone_offset.map_or("null".into(), |v| v.to_string()),
                     r.time_zone_name.as_deref().map_or("null".into(), js),
                     r.interval_minutes.map_or("null".into(), |v| v.to_string()),
-                    r.block_start_julian.map_or("null".into(), |v| v.to_string()),
+                    r.block_start_julian
+                        .map_or("null".into(), |v| v.to_string()),
                     r.logical_values,
                     r.data_words,
                     r.nonstandard_block,
                     r.quality.is_some(),
-                    r.irregular_capacity.map_or("null".into(), |v| v.to_string()),
-                    r.pseudo_interval_minutes.map_or("null".into(), |v| v.to_string()),
+                    r.irregular_capacity
+                        .map_or("null".into(), |v| v.to_string()),
+                    r.pseudo_interval_minutes
+                        .map_or("null".into(), |v| v.to_string()),
                     r.user_header.len(),
                     r.internal_header.len(),
                 );

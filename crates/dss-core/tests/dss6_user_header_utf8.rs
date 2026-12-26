@@ -15,13 +15,13 @@
 
 mod dss6_ts_support;
 
-use dss6_ts_support::{f32w, f64w, its_header, jul, rts_header, text, ts_file, Payload, Rec};
 use dss_core::dss6::{DatasetOptions, Dss6File};
 use dss_core::location::Location;
 use dss_core::user_header::{
-    parse_user_header_items, user_header_bytes, user_header_text, user_header_text_encoding,
-    UserHeaderEncoding,
+    UserHeaderEncoding, parse_user_header_items, user_header_bytes, user_header_text,
+    user_header_text_encoding,
 };
+use dss6_ts_support::{Payload, Rec, f32w, f64w, its_header, jul, rts_header, text, ts_file};
 use std::path::PathBuf;
 
 /// Valid UTF-8: two-byte `ý` (`C3 BD`, a byte pair found in a private HEC-written test file) and three-byte `€`.
@@ -69,7 +69,7 @@ const DESC: [i32; 6] = [1, 0, 3, 1, 1, 0];
 /// Bytes to words, blank-padded to a whole word (Fortran `HOLCHR` fill).
 fn words(b: &[u8]) -> Vec<i32> {
     let mut b = b.to_vec();
-    while b.len() % 4 != 0 {
+    while !b.len().is_multiple_of(4) {
         b.push(b' ');
     }
     b.chunks(4)

@@ -21,12 +21,12 @@
 //!   contents there).
 
 use super::engine::{
-    blank_padded, keep_metadata, Engine, Found, Record6, I_COMP, I_NUHE, I_PREC, I_QUAL, I_TYPE,
-    K_ITSDA, K_ITSIN,
+    Engine, Found, I_COMP, I_NUHE, I_PREC, I_QUAL, I_TYPE, K_ITSDA, K_ITSIN, Record6, blank_padded,
+    keep_metadata,
 };
 use super::path::{self, Path6};
 use super::{BlockReport, ItsInput, ItsMode, RtsValues, WriteError};
-use crate::dss6::interval::{block_start_ymd, datcln, iymdjl, jliymd, next_block_ymd, BlockSpan};
+use crate::dss6::interval::{BlockSpan, block_start_ymd, datcln, iymdjl, jliymd, next_block_ymd};
 
 /// `KLBUFF` (`headers/zdssts.h`): HEC's time-series buffer. HEC refuses a block whose
 /// words reach it (`zsitsi6.f` lines 682, 734, 783, 801, 850), so the writer never makes one.
@@ -72,13 +72,13 @@ pub(super) fn plan(input: &ItsInput) -> Result<Plan, WriteError> {
             input.times.len()
         )));
     }
-    if let Some(q) = input.quality {
-        if q.len() != n {
-            return Err(bad_input(format!(
-                "{} quality flags for {n} values",
-                q.len()
-            )));
-        }
+    if let Some(q) = input.quality
+        && q.len() != n
+    {
+        return Err(bad_input(format!(
+            "{} quality flags for {n} values",
+            q.len()
+        )));
     }
     path::check_string("units", input.units)?;
     path::check_string("data type", input.data_type)?;
@@ -592,7 +592,7 @@ pub(super) fn store(
             ih.extend(blank_padded(input.data_type, 2));
             ih.push(-1); // IWTZONE
             ih.extend(blank_padded(b"", 6));
-            ih.extend(std::iter::repeat(0).take(12));
+            ih.extend(std::iter::repeat_n(0, 12));
             if let Some((stored, _)) = &kept {
                 keep_metadata(&mut ih, stored, 9..16, 16..28);
             }

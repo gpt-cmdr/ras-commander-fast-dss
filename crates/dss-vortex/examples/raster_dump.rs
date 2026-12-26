@@ -1,7 +1,7 @@
 //! Test harness: reads or writes a raster with this crate, for comparison with rasterio and Vortex.
 //! Usage: raster_dump read <input> <out-dir>
 //!        raster_dump write <input> <output.tif|.asc> [vortex] [classic] [plain]
-use dss_vortex::sink_raster::{write_asc, write_geotiff, AscOptions, TiffOptions};
+use dss_vortex::sink_raster::{AscOptions, TiffOptions, write_asc, write_geotiff};
 use dss_vortex::source::raster::{CrsStatus, RasterFile};
 use dss_vortex::{Crs, FrameTime, VortexError};
 use std::fmt::Write as _;

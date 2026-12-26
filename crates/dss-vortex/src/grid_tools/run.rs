@@ -276,9 +276,9 @@ fn plan_output(options: &OutputOptions, inputs: &[&Path]) -> Result<(u8, bool), 
             return Err(planning(refused(
                 format!("output {}", options.output.display()),
                 format!(
-                "it is DSS{have}, and version {want} was asked for. Writers keep a file's version"
-            ),
-            )))
+                    "it is DSS{have}, and version {want} was asked for. Writers keep a file's version"
+                ),
+            )));
         }
         (Some(have), _) => have,
         (None, Some(want)) => want,
@@ -301,13 +301,12 @@ fn plan_output(options: &OutputOptions, inputs: &[&Path]) -> Result<(u8, bool), 
         .output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
+        && !parent.is_dir()
     {
-        if !parent.is_dir() {
-            return Err(bad_request(format!(
-                "output folder {} does not exist",
-                parent.display()
-            )));
-        }
+        return Err(bad_request(format!(
+            "output folder {} does not exist",
+            parent.display()
+        )));
     }
     Ok((version, existing.is_some()))
 }
@@ -367,18 +366,19 @@ fn plan_item(
         &overrides,
     )?;
     let source_type = is_dss.then_some(meta.source_type);
-    if let Some(stored) = source_type {
-        if options.data_type.is_none() && meaning.data_type != stored {
-            return Err(refused(
-                format!("data type of {variable}"),
-                format!(
-                    "the record is {stored:?}, and its C part and window would make it {:?}. State \
+    if let Some(stored) = source_type
+        && options.data_type.is_none()
+        && meaning.data_type != stored
+    {
+        return Err(refused(
+            format!("data type of {variable}"),
+            format!(
+                "the record is {stored:?}, and its C part and window would make it {:?}. State \
                      data_type to choose. Observed behaviour we did not implement: Vortex 1.1.0 and \
                      0.13.3 change it with no message",
-                    meaning.data_type
-                ),
-            ));
-        }
+                meaning.data_type
+            ),
+        ));
     }
     let (derived, _) = units::c_part(&short, description, file_name);
     let f = if options.part_f == "*" {
@@ -820,7 +820,7 @@ fn one_raster_step(
             return Err(refused(
                 format!("raster variable {name}"),
                 format!("{} does not hold it", raster.file_name()),
-            ))
+            ));
         }
         None if variables.len() == 1 => variables[0].clone(),
         None => {
@@ -831,7 +831,7 @@ fn one_raster_step(
                      Vortex takes the first",
                     variables.len()
                 ),
-            ))
+            ));
         }
     };
     let steps = raster.step_count(&variable)?;
@@ -1424,7 +1424,7 @@ pub fn normalize(
                     input,
                     None,
                     None,
-                ))
+                ));
             }
         }
     }

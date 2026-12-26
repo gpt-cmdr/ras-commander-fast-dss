@@ -31,7 +31,7 @@ use super::compress::{self, Corrupt, Disaggregate};
 use super::info::{Area, InfoBlock};
 use super::interval::{self as iv, StandardInterval};
 use super::range_index::{IndexedDss7Catalog, RangeFrom};
-use super::{word, Dss7Catalog, Dss7Error, Dss7File, RecordRef};
+use super::{Dss7Catalog, Dss7Error, Dss7File, RecordRef, word};
 use crate::time;
 use crate::timeseries::{IrregularBlock, TimeSeries, TsKind, TsValues};
 
@@ -103,7 +103,11 @@ impl fmt::Display for TsError {
                 pathname,
                 record_type,
             } => {
-                write!(f, "record {} has type {record_type}, which this reader does not decode as a time series", p(pathname))
+                write!(
+                    f,
+                    "record {} has type {record_type}, which this reader does not decode as a time series",
+                    p(pathname)
+                )
             }
             TsError::BadPathname { pathname, reason } => {
                 write!(f, "bad pathname {}: {reason}", p(pathname))
@@ -376,7 +380,9 @@ fn join_path(parts: [&[u8]; 6]) -> Vec<u8> {
 }
 
 fn ints_from_bytes(b: &[u8], n: usize) -> Vec<i32> {
-    b.chunks_exact(4)
+    b.as_chunks::<4>()
+        .0
+        .iter()
         .take(n)
         .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect()
@@ -548,7 +554,9 @@ fn words_to_values(words: &[i32], elem: usize) -> TsValues {
     if elem == 2 {
         TsValues::F64(
             words
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|c| f64::from_bits((c[0] as u32 as u64) | ((c[1] as u32 as u64) << 32)))
                 .collect(),
         )
@@ -1528,7 +1536,7 @@ pub(crate) fn readback_times(
         // (`read_blocks`); a value stored in a block outside them is not read (a weekly decade
         // block's last week, when the window starts in the next block).
         if bj < w.start_block || bj > w.end_block {
-            index.extend(std::iter::repeat(None).take(count.max(0) as usize));
+            index.extend(std::iter::repeat_n(None, count.max(0) as usize));
             continue;
         }
         let next = iv::increment_block(bj, w.block_size);
@@ -1907,43 +1915,43 @@ impl<R: Read + Seek> Dss7File<R> {
             let mut p = parts;
             p[3] = d.as_bytes();
             let path = join_path(p);
-            if let Some(r) = self.lookup_block(&path)? {
-                if matches!(r.record_type, RTS_PROFILE | RTD_PROFILE) {
-                    let ih = self.read_area(&r, r.info.internal_header, INT_HEAD_SIZE)?;
-                    let g = |i: usize| ih.get(i).copied().unwrap_or(0).max(0) as usize;
-                    let n = g(compress::IH_PROFILE_DEPTHS);
-                    let elem = if g(compress::IH_VALUE_ELEMENT_SIZE) == 2 {
-                        2
-                    } else {
-                        1
-                    };
-                    let v2 = self.read_area(&r, r.info.values2, usize::MAX)?;
-                    let need = n.saturating_mul(elem);
-                    if v2.len() < need {
-                        return Err(Self::corrupt(
-                            &r,
-                            "profile depths shorter than the depth count",
-                        ));
-                    }
-                    let bits: Vec<u64> = match words_to_values(&v2[..need], elem) {
-                        TsValues::F32(v) => v.iter().map(|x| f64::from(*x).to_bits()).collect(),
-                        TsValues::F64(v) => v.iter().map(|x| x.to_bits()).collect(),
-                    };
-                    match &first {
-                        None => first = Some((n, bits)),
-                        Some((n0, b0)) => {
-                            if *n0 != n {
-                                return Err(Self::corrupt(
-                                    &r,
-                                    "profile depth count differs between blocks",
-                                ));
-                            }
-                            if *b0 != bits {
-                                return Err(Self::corrupt(
-                                    &r,
-                                    "profile depth values differ between blocks",
-                                ));
-                            }
+            if let Some(r) = self.lookup_block(&path)?
+                && matches!(r.record_type, RTS_PROFILE | RTD_PROFILE)
+            {
+                let ih = self.read_area(&r, r.info.internal_header, INT_HEAD_SIZE)?;
+                let g = |i: usize| ih.get(i).copied().unwrap_or(0).max(0) as usize;
+                let n = g(compress::IH_PROFILE_DEPTHS);
+                let elem = if g(compress::IH_VALUE_ELEMENT_SIZE) == 2 {
+                    2
+                } else {
+                    1
+                };
+                let v2 = self.read_area(&r, r.info.values2, usize::MAX)?;
+                let need = n.saturating_mul(elem);
+                if v2.len() < need {
+                    return Err(Self::corrupt(
+                        &r,
+                        "profile depths shorter than the depth count",
+                    ));
+                }
+                let bits: Vec<u64> = match words_to_values(&v2[..need], elem) {
+                    TsValues::F32(v) => v.iter().map(|x| f64::from(*x).to_bits()).collect(),
+                    TsValues::F64(v) => v.iter().map(|x| x.to_bits()).collect(),
+                };
+                match &first {
+                    None => first = Some((n, bits)),
+                    Some((n0, b0)) => {
+                        if *n0 != n {
+                            return Err(Self::corrupt(
+                                &r,
+                                "profile depth count differs between blocks",
+                            ));
+                        }
+                        if *b0 != bits {
+                            return Err(Self::corrupt(
+                                &r,
+                                "profile depth values differ between blocks",
+                            ));
                         }
                     }
                 }
@@ -2014,7 +2022,7 @@ mod tests {
 
     fn words(s: &[u8]) -> Vec<i32> {
         let mut b = s.to_vec();
-        while b.len() % 4 != 0 {
+        while !b.len().is_multiple_of(4) {
             b.push(0);
         }
         b.chunks(4)

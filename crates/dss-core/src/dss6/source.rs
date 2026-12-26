@@ -41,7 +41,7 @@ pub fn word_byte_offset(addr: i64) -> Option<u64> {
 pub fn byte_offset_word(offset: u64) -> Option<i64> {
     let rec = offset / RECORD_BYTES;
     let within = offset % RECORD_BYTES;
-    if within % 4 != 0 || within >= RECORD_DATA_BYTES {
+    if !within.is_multiple_of(4) || within >= RECORD_DATA_BYTES {
         return None;
     }
     let addr = rec as i64 * WORDS_PER_RECORD + (within / 4) as i64 + 1;

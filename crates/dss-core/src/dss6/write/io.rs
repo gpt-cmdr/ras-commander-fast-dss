@@ -15,7 +15,7 @@ use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom, Write};
 
 use super::WriteError;
-use crate::dss6::source::{physical_words, RECORD_BYTES, WORDS_PER_RECORD};
+use crate::dss6::source::{RECORD_BYTES, WORDS_PER_RECORD, physical_words};
 use crate::dss7::write::overlay::Overlay;
 
 /// Byte offset of a 1-based word address.
@@ -144,7 +144,12 @@ impl<'a> Io<'a> {
             let take = room.min(rest.len());
             // At most 127 data words and the four-byte physical-record pad.
             let mut buf = [0u8; 512];
-            for (slot, w) in buf[..take * 4].chunks_exact_mut(4).zip(&rest[..take]) {
+            for (slot, w) in buf[..take * 4]
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(&rest[..take])
+            {
                 slot.copy_from_slice(&w.to_le_bytes());
             }
             let len = take * 4 + usize::from(take == room) * 4;

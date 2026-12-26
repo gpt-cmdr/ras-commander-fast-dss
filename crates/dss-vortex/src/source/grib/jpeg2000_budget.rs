@@ -341,7 +341,7 @@ pub(super) fn scan(payload: &[u8]) -> Result<Stream, VortexError> {
             other => {
                 return Err(refused(format!(
                     "marker 0xFF{other:02X} in the main header"
-                )))
+                )));
             }
         }
     }
@@ -420,7 +420,7 @@ fn read_tile_part(cursor: &mut Cursor, seen: &mut [bool]) -> Result<(), VortexEr
             other => {
                 return Err(refused(format!(
                     "marker 0xFF{other:02X} in a tile-part header"
-                )))
+                )));
             }
         }
     }

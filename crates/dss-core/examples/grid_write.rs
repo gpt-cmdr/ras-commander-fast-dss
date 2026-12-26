@@ -18,8 +18,8 @@
 
 use dss_core::dss6::write::write_grid6;
 use dss_core::dss7::write::{
-    write_grid, AlbersParameters, FaultPoint, GridCompression, GridInput, GridProjection,
-    SpecifiedReference, WriteOptions, WriteStep,
+    AlbersParameters, FaultPoint, GridCompression, GridInput, GridProjection, SpecifiedReference,
+    WriteOptions, WriteStep, write_grid,
 };
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -63,7 +63,9 @@ fn ops(
         let (nx, ny): (usize, usize) = (c[2].parse().unwrap(), c[3].parse().unwrap());
         let raw = std::fs::read(dir.join(c[12])).expect("cells");
         let data: Vec<f32> = raw
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
             .collect();
         let (mut x0, mut y0) = (0.0f32, 0.0f32);

@@ -9,9 +9,9 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use dss_core::dss6::write::{create_dss6, write_pd6};
-use dss_core::dss6::{word_byte_offset, Dss6File};
-use dss_core::dss7::write::{create_dss7, write_pd, PdArrays, PdInput, WriteOptions};
+use dss_core::dss6::{Dss6File, word_byte_offset};
 use dss_core::dss7::Dss7File;
+use dss_core::dss7::write::{PdArrays, PdInput, WriteOptions, create_dss7, write_pd};
 use dss_core::{PairedData, TsValues};
 
 fn fixture(name: &str) -> PathBuf {
@@ -53,11 +53,7 @@ fn bits(v: &TsValues) -> Vec<u64> {
 }
 
 fn s(r: &[String], i: usize) -> &str {
-    if r[i] == "~" {
-        ""
-    } else {
-        &r[i]
-    }
+    if r[i] == "~" { "" } else { &r[i] }
 }
 
 fn check_against_spec(pd: &PairedData, r: &[String], version: u8) {

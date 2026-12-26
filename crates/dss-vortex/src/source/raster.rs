@@ -24,7 +24,7 @@ use crate::error::VortexError;
 use crate::{Crs, GeoTransform, GridFrame, GridFrameParts, RowOrder};
 use std::path::Path;
 
-pub(crate) use asc::{format_g20, write_g20, NumberText};
+pub(crate) use asc::{NumberText, format_g20, write_g20};
 
 /// Bounds on what a file can make this reader allocate. The defaults are the GRIB2 reader's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -230,7 +230,7 @@ pub(crate) fn apply_pam_nodata(
         (Some(v), Some(own)) => {
             return Err(refused(format!(
                 "nodata {v} disagrees with the raster's own {own}"
-            )))
+            )));
         }
     }
     Ok(())
@@ -364,7 +364,7 @@ impl RasterFile {
                     return Err(VortexError::Refused {
                         what: "raster CRS".to_string(),
                         reason,
-                    })
+                    });
                 }
                 UnknownCrs::Undefined => (Crs::Undefined, CrsStatus::Unresolved { reason }),
             },

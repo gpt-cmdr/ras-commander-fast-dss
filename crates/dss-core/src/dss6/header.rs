@@ -6,7 +6,7 @@
 //! `heclib_f/src/zopen6Int.f:ZOPEN6INT` lines 240-301.
 
 use super::error::Dss6Error;
-use super::source::{record_and_word, WORDS_PER_RECORD};
+use super::source::{WORDS_PER_RECORD, record_and_word};
 use crate::header::{ByteOrder, DssVersion, FileSignature, HeaderError};
 
 /// Header length in words (`zinit6.f` lines 566-572, `KEY2 - KPERM`).

@@ -2,7 +2,7 @@
 //! output f64 bits, for comparison with PROJ 7.2.0 inside Vortex. A failed point is written as
 //! +infinity, which is what `HUGE_VAL` is. Usage: `crs_dump <job.json> <suffix>`.
 
-use dss_vortex::crs::{reproject_envelope, CrsDef, DatumPolicy, Envelope, Transformer};
+use dss_vortex::crs::{CrsDef, DatumPolicy, Envelope, Transformer, reproject_envelope};
 use std::fs;
 
 fn main() {

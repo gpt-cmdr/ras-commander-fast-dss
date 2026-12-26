@@ -3,7 +3,7 @@
 //! Sources, NetCDF-Java 5.5.3: `Grib2Pds` (templates 0, 1, 8, 11), `Grib2Tables.getForecastTimeInterval`
 //! and `getForecastTime`, `Grib2SectionIdentification`.
 
-use super::numbers::{int4, UNDEFINED};
+use super::numbers::{UNDEFINED, int4};
 use crate::error::VortexError;
 use dss_core::time::ymd_to_julian;
 
@@ -81,7 +81,7 @@ fn unit_seconds(unit: u8) -> Result<i64, VortexError> {
             return Err(VortexError::Refused {
                 what: "GRIB2 time".to_string(),
                 reason: format!("time unit {other}"),
-            })
+            });
         }
     })
 }
@@ -199,7 +199,7 @@ pub fn read_product(
             return Err(VortexError::Refused {
                 what: "GRIB2 product".to_string(),
                 reason: format!("product template 4.{other} has no sampled product"),
-            })
+            });
         }
     };
     let category = octet(section4, 10)?;

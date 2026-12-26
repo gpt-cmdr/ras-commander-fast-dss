@@ -2,8 +2,8 @@
 
 use dss_vortex::crs::CrsDef;
 use dss_vortex::sink_raster::{
-    encode_asc_to, encode_geotiff_to, write_asc, write_geotiff, AscGeoref, AscNodata, AscOptions,
-    NodataPolicy, TiffOptions,
+    AscGeoref, AscNodata, AscOptions, NodataPolicy, TiffOptions, encode_asc_to, encode_geotiff_to,
+    write_asc, write_geotiff,
 };
 use dss_vortex::source::raster::{CrsStatus, RasterFile};
 use dss_vortex::{

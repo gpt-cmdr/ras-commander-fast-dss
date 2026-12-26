@@ -6,7 +6,7 @@
 //! `P71_SNODAS_MEMBERS` set to the folder holding the unpacked members (`SNODAS_<date>_unzip/*.txt`),
 //! `table_is_the_real_headers` also reads the real headers and checks the table against them.
 
-use dss_vortex::import::{open_source, OpenOptions};
+use dss_vortex::import::{OpenOptions, open_source};
 use dss_vortex::source::snodas::{self, Grid, ProductKind, SnodasFile, SnodasOptions, SnodasTimes};
 use dss_vortex::{DataType, FrameTime, VortexError};
 use std::io::Read;
@@ -215,9 +215,10 @@ fn default_is_the_checked_header() {
                 );
                 assert_eq!(data_type, DataType::PerCum, "{stem}");
                 assert!(g.time_and_type(options(SnodasTimes::Vortex)).is_ok());
-                assert!(g
-                    .time_and_type(options(SnodasTimes::HeaderAsStated))
-                    .is_ok());
+                assert!(
+                    g.time_and_type(options(SnodasTimes::HeaderAsStated))
+                        .is_ok()
+                );
             }
             ProductKind::DailyTotal => {
                 totals += 1;
@@ -260,9 +261,10 @@ fn default_is_the_checked_header() {
                 }
                 // Either named interpretation reads it.
                 assert!(g.time_and_type(options(SnodasTimes::Vortex)).is_ok());
-                assert!(g
-                    .time_and_type(options(SnodasTimes::HeaderAsStated))
-                    .is_ok());
+                assert!(
+                    g.time_and_type(options(SnodasTimes::HeaderAsStated))
+                        .is_ok()
+                );
             }
         }
     }
@@ -519,9 +521,11 @@ fn a_header_that_disagrees_is_refused() {
             "2020-01-01T06",
         ),
     ] {
-        assert!(grid(stem, start, stop)
-            .time_and_type(SnodasOptions::default())
-            .is_ok());
+        assert!(
+            grid(stem, start, stop)
+                .time_and_type(SnodasOptions::default())
+                .is_ok()
+        );
         let error =
             refusal(grid(stem, bad_start, bad_stop).time_and_type(SnodasOptions::default()));
         assert!(

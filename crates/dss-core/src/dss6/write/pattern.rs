@@ -13,9 +13,9 @@
 //!   holding 01JAN3000 (the pattern pseudo-date); readers of pattern records do not use it.
 //! - HEC stores no quality or notes in a pattern record.
 
-use super::engine::{blank_padded, Engine, Found, Record6, I_TYPE};
-use super::{path, BlockReport, Dss6IrregularPattern, PatternInput, RtsValues, WriteError};
-use crate::dss6::interval::{block_start_ymd, iymdjl, BlockSpan};
+use super::engine::{Engine, Found, I_TYPE, Record6, blank_padded};
+use super::{BlockReport, Dss6IrregularPattern, PatternInput, RtsValues, WriteError, path};
+use crate::dss6::interval::{BlockSpan, block_start_ymd, iymdjl};
 
 fn bad_input(m: impl Into<String>) -> WriteError {
     WriteError::BadInput(m.into())
@@ -127,7 +127,7 @@ pub(super) fn record(
             ih.extend(blank_padded(p.data_type, 2));
             ih.push(-1); // IWTZONE
             ih.extend(blank_padded(b"", 6));
-            ih.extend(std::iter::repeat(0).take(12));
+            ih.extend(std::iter::repeat_n(0, 12));
             Ok(Record6 {
                 pathname: stored,
                 record_type: 111,
@@ -163,8 +163,8 @@ pub(super) fn store(eng: &mut Engine, rec: &Record6) -> Result<Vec<BlockReport>,
 
 #[cfg(test)]
 mod tests {
-    use super::super::engine::{write_with, Found};
-    use super::super::{create_dss6, write_pattern6_with, Dss6IrregularPattern, WriteOptions};
+    use super::super::engine::{Found, write_with};
+    use super::super::{Dss6IrregularPattern, WriteOptions, create_dss6, write_pattern6_with};
     use super::*;
     use crate::dss6::Dss6File;
     use std::fs::OpenOptions;

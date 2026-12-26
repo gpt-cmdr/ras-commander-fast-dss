@@ -6,7 +6,7 @@
 use super::*;
 use crate::catalog::{CatalogEntry, RecordStatus};
 use crate::dss7::{CatalogOptions, Dss7EntryMeta, Dss7File, Dss7Profile, Dss7Ts, TsError};
-use crate::dss7::{TsReadOptions, MAX_PATHNAME_BYTES};
+use crate::dss7::{MAX_PATHNAME_BYTES, TsReadOptions};
 use crate::header::{DssVersion, FileSignature};
 use crate::timeseries::TsValues;
 use std::collections::HashSet;
@@ -30,7 +30,7 @@ impl Rng {
 fn mixed_case(r: &mut Rng, s: &[u8]) -> Vec<u8> {
     s.iter()
         .map(|&b| {
-            if r.next() % 2 == 0 {
+            if r.next().is_multiple_of(2) {
                 b.to_ascii_uppercase()
             } else {
                 b.to_ascii_lowercase()
@@ -102,10 +102,11 @@ fn dataset_names(cat: &Dss7Catalog) -> Vec<Vec<u8>> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for e in &cat.catalog.entries {
-        if let Some(v) = path_parts(&e.pathname).and_then(canonical_blank_d) {
-            if v.len() <= MAX_PATHNAME_BYTES && seen.insert(v.to_ascii_lowercase()) {
-                out.push(v);
-            }
+        if let Some(v) = path_parts(&e.pathname).and_then(canonical_blank_d)
+            && v.len() <= MAX_PATHNAME_BYTES
+            && seen.insert(v.to_ascii_lowercase())
+        {
+            out.push(v);
         }
     }
     out.push(b"/NO/SUCH/DATASET//1Hour/X/".to_vec());

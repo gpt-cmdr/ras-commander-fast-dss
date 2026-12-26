@@ -5,10 +5,10 @@
 
 mod common;
 
-use common::routes::{open_mode, route_digest, MAX_BLOCKS, MAX_CELLS, ROUTE_FIXTURES};
+use common::routes::{MAX_BLOCKS, MAX_CELLS, ROUTE_FIXTURES, open_mode, route_digest};
 use dss_core::TsValues;
-use dss_wasm::reader::{lossy, DssBuffer};
 use dss_wasm::DssFile;
+use dss_wasm::reader::{DssBuffer, lossy};
 use js_sys::{Array, Float32Array, Float64Array, Int32Array, Reflect, Uint8Array};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::wasm_bindgen_test;

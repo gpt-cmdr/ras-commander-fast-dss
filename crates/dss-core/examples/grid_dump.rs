@@ -2,7 +2,7 @@
 //! Usage: grid_dump <6|7> <input.dss> <output-prefix> [maximum-records]
 //! Writes metadata JSONL and little-endian f32 data/range/i32 count arrays to .bin.
 //! These outputs may contain client data: keep them outside the repository.
-use dss_core::{dss6::Dss6File, dss7::Dss7File, Grid, GridError};
+use dss_core::{Grid, GridError, dss6::Dss6File, dss7::Dss7File};
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::time::Instant;

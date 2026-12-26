@@ -6,7 +6,7 @@
 //! refused, since there is no reference.
 
 use super::axes::{CoordSystems, Picked};
-use super::model::{attr_numbers, find_attr, number_attr, string_attr, units, Model, Var};
+use super::model::{Model, Var, attr_numbers, find_attr, number_attr, string_attr, units};
 use super::refused;
 use crate::error::VortexError;
 use crate::maths;
@@ -353,12 +353,11 @@ pub(super) fn projection(
     let group = model.vars[axes[0]].group;
     let mut mapping: Vec<usize> = Vec::new();
     for var in model.vars.iter().filter(|v| v.group == group) {
-        if let Some(name) = string_attr(&var.attrs, "grid_mapping") {
-            if let Some(found) = model.find_local(&name, group) {
-                if !mapping.contains(&found) {
-                    mapping.push(found);
-                }
-            }
+        if let Some(name) = string_attr(&var.attrs, "grid_mapping")
+            && let Some(found) = model.find_local(&name, group)
+            && !mapping.contains(&found)
+        {
+            mapping.push(found);
         }
     }
     if mapping.is_empty() {
@@ -393,7 +392,7 @@ pub(super) fn projection(
                             return Err(refused(
                                 format!("NetCDF grid mapping {}", var.full),
                                 format!("x axis units {other:?} have no sample here"),
-                            ))
+                            ));
                         }
                     };
                     transverse_mercator(var, to_km).map(Some)
