@@ -3,7 +3,6 @@ The list includes crates linked only when the optional vortex feature is enabled
 Each line gives the crate, its SPDX expression, and the licence texts below.
 
 crate adler2 2.0.1 | 0BSD OR MIT OR Apache-2.0 | 861399f8c21c, 56a24963c525, 23f18e03dc49
-crate allocator-api2 0.2.21 | MIT OR Apache-2.0 | b30df9a48463, 23f18e03dc49
 crate bitflags 2.13.2 | MIT OR Apache-2.0 | 143368af9701, 6485b8ed310d
 crate bufrw 0.2.0 | MIT | 9d1bd4c7ff12
 crate byteorder 1.5.0 | Unlicense OR MIT | 01c266bced4a, 0f96a83840e1, 7e12e5df4bae
@@ -15,20 +14,19 @@ crate crossbeam-utils 0.8.23 | MIT OR Apache-2.0 | 143368af9701, 5734ed989dfc
 crate dbase 0.8.0 | MIT | e0b96c91bddf
 crate deranged 0.5.9 | MIT OR Apache-2.0 | 8502aec5e564, 231c837c45eb
 crate either 1.19.0 | MIT OR Apache-2.0 | 143368af9701, 7576269ea71f
-crate equivalent 1.0.3 | Apache-2.0 OR MIT | 143368af9701, 7365cc8878a1
 crate fdeflate 0.3.7 | MIT OR Apache-2.0 | bb28c48e3e07, c77a4cf9da72
 crate flate2 1.1.10 | MIT OR Apache-2.0 | 143368af9701, 025436edff4c
 crate foldhash 0.2.0 | Zlib | 1d4c38d56650
-crate hashbrown 0.16.1 | MIT OR Apache-2.0 | 143368af9701, ff8f68cb076c
+crate hashbrown 0.17.2 | MIT OR Apache-2.0 | 143368af9701, ff8f68cb076c
 crate hayro-jpeg2000 0.4.1 | Apache-2.0 OR MIT | bb28c48e3e07, c945f59ea69b
-crate hdf5-core 0.12.1 | MIT OR Apache-2.0 | 56a24963c525 (crate ships no licence file; authors: not stated)
+crate hdf5-core 0.13.1 | MIT OR Apache-2.0 | 56a24963c525 (crate ships no licence file; authors: not stated)
 crate heck 0.5.0 | MIT OR Apache-2.0 | 143368af9701, 7b63ecd5f190
 crate indoc 2.0.8 | MIT OR Apache-2.0 | b30df9a48463, 23f18e03dc49
 crate libc 0.2.191 | MIT OR Apache-2.0 | b30df9a48463, 123a331b5dbf
 crate libm 0.2.16 | MIT | 3823dda7cf04
 crate lock_api 0.4.14 | MIT OR Apache-2.0 | 143368af9701, c9a75f18b9ab
-crate lru 0.16.4 | MIT | a50b6cbe8a27
-crate lz4_flex 0.11.6 | MIT | 0982c3339015
+crate lru 0.19.2 | MIT | a50b6cbe8a27
+crate lz4_flex 0.14.2 | MIT | 0982c3339015
 crate matrixmultiply 0.3.11 | MIT/Apache-2.0 | 143368af9701, 792d075c7bad
 crate memmap2 0.9.12 | MIT OR Apache-2.0 | 688a07efeb90, 0d25d03b5ab4
 crate memoffset 0.9.1 | MIT | eb69eece7d46
@@ -36,7 +34,7 @@ crate miniz_oxide 0.8.9 | MIT OR Zlib OR Apache-2.0 | 4108245a1f2d, bb28c48e3e07
 crate miniz_oxide 0.9.1 | MIT OR Zlib OR Apache-2.0 | 4108245a1f2d, bb28c48e3e07, 799e9ca9d179, 0a54e647fe54
 crate ndarray 0.16.1 | MIT OR Apache-2.0 | 143368af9701, 1fd6747d2c8e
 crate ndarray 0.17.2 | MIT OR Apache-2.0 | 143368af9701, 1fd6747d2c8e
-crate netcdf-core 0.12.1 | MIT OR Apache-2.0 | 56a24963c525 (crate ships no licence file; authors: not stated)
+crate netcdf-core 0.13.1 | MIT OR Apache-2.0 | 56a24963c525 (crate ships no licence file; authors: not stated)
 crate nix 0.31.3 | MIT | 66e3ee1fa7f9
 crate num-complex 0.4.6 | MIT OR Apache-2.0 | 143368af9701, 6485b8ed310d
 crate num-conv 0.2.2 | MIT OR Apache-2.0 | bb28c48e3e07, e2e245f2b566
@@ -55,8 +53,8 @@ crate pyo3-ffi 0.24.2 | MIT OR Apache-2.0 | 32c76dbe0e73, afcbe3b2e6b3
 crate pyo3-macros 0.24.2 | MIT OR Apache-2.0 | 32c76dbe0e73, afcbe3b2e6b3
 crate pyo3-macros-backend 0.24.2 | MIT OR Apache-2.0 | 32c76dbe0e73, afcbe3b2e6b3
 crate quote 1.0.47 | MIT OR Apache-2.0 | b30df9a48463, 23f18e03dc49
-crate ras-commander-fast-dss-hdf5-reader 0.12.1 | MIT OR Apache-2.0 | ccc3098cda80, 24a4eeee33af
-crate ras-commander-fast-dss-netcdf-reader 0.12.1 | MIT OR Apache-2.0 | ccc3098cda80, 24a4eeee33af
+crate ras-commander-fast-dss-hdf5-reader 0.13.1 | MIT OR Apache-2.0 | ccc3098cda80, 24a4eeee33af
+crate ras-commander-fast-dss-netcdf-reader 0.13.1 | MIT OR Apache-2.0 | ccc3098cda80, 24a4eeee33af
 crate rawpointer 0.2.1 | MIT/Apache-2.0 | 143368af9701, 7576269ea71f
 crate rayon 1.12.0 | MIT OR Apache-2.0 | 143368af9701, 0621878e61f0
 crate rayon-core 1.13.0 | MIT OR Apache-2.0 | 143368af9701, 0621878e61f0
@@ -405,10 +403,10 @@ DEALINGS IN THE SOFTWARE.
 ----- End upstream notice: GDAL v3.2.1 gdal/alg/gdalwarpkernel.cpp header (permission notice) -----
 
 ==============================================================================
-Vendored hdf5-reader and netcdf-reader 0.12.1
+Vendored hdf5-reader and netcdf-reader 0.13.1
 ==============================================================================
 
-vendor/hdf5-reader and vendor/netcdf-reader are version 0.12.1 of the crates.io packages from
+vendor/hdf5-reader and vendor/netcdf-reader are version 0.13.1 of the crates.io packages from
 https://github.com/roteiro-gis/netcdf-rust, `MIT OR Apache-2.0`, copyright 2026 Ian Norden.
 Their licence texts are kept beside them in vendor/ and in the wheel's licence bundle. They are
 modified by this project; vendor/PATCHES.md lists the changes.
@@ -2360,36 +2358,6 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-
-==============================================================================
-Licence text 7365cc8878a1
-==============================================================================
-
-Copyright (c) 2016--2023
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 Licence text 7576269ea71f

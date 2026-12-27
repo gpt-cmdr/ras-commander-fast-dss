@@ -11,16 +11,16 @@
 
 [package]
 edition = "2021"
-rust-version = "1.81"
+rust-version = "1.85"
 name = "ras-commander-fast-dss-hdf5-reader"
-version = "0.12.1"
+version = "0.13.1"
 build = false
 autolib = false
 autobins = false
 autoexamples = false
 autotests = false
 autobenches = false
-description = "Pure-Rust, read-only HDF5 file decoder with no C dependencies. A fork of hdf5-reader 0.12.1 (roteiro-gis/netcdf-rust) with CLB's resource-limit patches, used by ras-commander-fast-dss"
+description = "Pure-Rust, read-only HDF5 file decoder with no C dependencies. A fork of hdf5-reader 0.13.1 (roteiro-gis/netcdf-rust) with CLB's resource-limit patches, used by ras-commander-fast-dss"
 homepage = "https://github.com/roteiro-gis/netcdf-rust"
 documentation = "https://docs.rs/ras-commander-fast-dss-hdf5-reader"
 readme = "README.md"
@@ -67,16 +67,16 @@ features = ["rust_backend"]
 default-features = false
 
 [dependencies.hdf5-core]
-version = "0.12.1"
+version = "0.13.1"
 
 [dependencies.libc]
 version = "0.2"
 
 [dependencies.lru]
-version = "0.16.3"
+version = "0.19"
 
 [dependencies.lz4_flex]
-version = "0.11"
+version = "0.14"
 optional = true
 
 [dependencies.memmap2]

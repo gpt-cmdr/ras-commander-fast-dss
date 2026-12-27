@@ -226,7 +226,7 @@ Performance is qualified internally against HEC's DSS C library, pydsstools, hec
 | `crates/dss-py` | `ras-commander-fast-dss-py`: PyO3 binding, built with maturin into `ras_commander_fast_dss._native` |
 | `crates/dss-wasm` | `ras-commander-fast-dss-wasm`: read-only WebAssembly binding |
 | `python/ras_commander_fast_dss` | The Python API |
-| `vendor/` | `ras-commander-fast-dss-hdf5-reader` and `ras-commander-fast-dss-netcdf-reader` 0.12.1: forks of `hdf5-reader` and `netcdf-reader` with local resource-limit patches ([PATCHES.md](vendor/PATCHES.md)) |
+| `vendor/` | `ras-commander-fast-dss-hdf5-reader` and `ras-commander-fast-dss-netcdf-reader` 0.13.1: forks of `hdf5-reader` and `netcdf-reader` with local resource-limit patches ([PATCHES.md](vendor/PATCHES.md)) |
 | `fixtures/public/` | Public and synthetic test files, each with its provenance in [README.md](fixtures/public/README.md) |
 | `docs/format/` | DSS6 and DSS7 format specifications |
 | `benchmarks/` | A reproducible cross-tool benchmark on generated data ([README.md](benchmarks/README.md)) |
