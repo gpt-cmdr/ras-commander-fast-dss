@@ -222,7 +222,7 @@
     "crates/dss-vortex/src/products/mrms_table.rs": "e8e3351d324c49b897713f9c2e8e36f6429231037e071b3c28df47812d154f42",
     "crates/dss-vortex/src/products/window.rs": "d566442e5a26ce1efcd23339cf1a6a788e3e86f06c8d222c1d2f6c7a0baab627",
     "crates/dss-vortex/src/sink_dss.rs": "dfb1052fc0dae70c18be4340adb3570e91bf75cfa5feaaa726de780746c68b75",
-    "crates/dss-vortex/src/sink_raster.rs": "7a108edd6966b0c8dae1741209a3fca7e0ce916ced38ff55e610f298f3c4c6a7",
+    "crates/dss-vortex/src/sink_raster.rs": "2478643c0b3adea1fce17b9ee81d8be32bfdcace9ec9a911193d75cacca6fb65",
     "crates/dss-vortex/src/sink_raster/encoder.rs": "c914057472a86023948a7c106fcb2c936522a4efb7f27b4fdc2ddfc974e044e8",
     "crates/dss-vortex/src/source/archive.rs": "bc4be7c080b7a7cf158ed96f10bb5932f662b4bf527ec7701f89d6ac9eacea4f",
     "crates/dss-vortex/src/source/bil.rs": "9b22dca2e844c83a10bdea3876ee02503dd4c179214971b92e85d928f394a145",

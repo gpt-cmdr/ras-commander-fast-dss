@@ -243,10 +243,10 @@ impl Drop for TempFile {
 /// `MoveFileEx` there is not made durable by this crate.
 fn sync_parent(target: &Path) {
     #[cfg(unix)]
-    if let Some(parent) = target.parent() {
-        if let Ok(dir) = File::open(parent) {
-            let _ = dir.sync_all();
-        }
+    if let Some(parent) = target.parent()
+        && let Ok(dir) = File::open(parent)
+    {
+        let _ = dir.sync_all();
     }
     #[cfg(not(unix))]
     let _ = target;
