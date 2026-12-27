@@ -23,9 +23,11 @@ own manifests.
 
 ## Patched readers
 
-`[patch.crates-io]` applies only inside this workspace. A crates.io user of
-`ras-commander-fast-dss-vortex` would silently build against unpatched upstream `hdf5-reader`
-and `netcdf-reader`, and would lose the resource-limit hardening in `vendor/PATCHES.md`.
+Before 0.2.0 the patched readers were applied with `[patch.crates-io]` in the root
+`Cargo.toml`. That section applies only inside this workspace: a crates.io user of
+`ras-commander-fast-dss-vortex` would have silently built against unpatched upstream
+`hdf5-reader` and `netcdf-reader` and lost the resource-limit hardening in
+`vendor/PATCHES.md`. The workspace has no `[patch.crates-io]` now.
 
 **Chosen now:** publish the two vendored readers as renamed forks:
 - `ras-commander-fast-dss-hdf5-reader` and `ras-commander-fast-dss-netcdf-reader`, version 0.13.1, matching the upstream base.
@@ -58,7 +60,7 @@ version of the fork crate and is recorded in `vendor/PATCHES.md`.
 
   The publish order is: the hdf5 reader fork, the netcdf reader fork, then core, then vortex.
 
-## Needs the maintainer before the first crates.io release
+## Needed the maintainer before the first crates.io release (done for 0.2.0)
 
 1. Register CLB runners for `gpt-cmdr/ras-commander-fast-dss` in the Slurm CI keeper pools. Today the repository has none, so CI queues.
 2. Create the `crates-io` environment with a crates.io token scoped to the four crate names. Add a required reviewer.
