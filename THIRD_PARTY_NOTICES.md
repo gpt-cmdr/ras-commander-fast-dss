@@ -32,7 +32,7 @@ verbatim, kept apart from this project's own text.
 
 ## Vendored crates
 
-`vendor/hdf5-reader` and `vendor/netcdf-reader` are version 0.12.1 of the crates.io
+`vendor/hdf5-reader` and `vendor/netcdf-reader` are version 0.13.1 of the crates.io
 packages from [netcdf-rust](https://github.com/roteiro-gis/netcdf-rust), `MIT OR Apache-2.0`,
 copyright 2026 Ian Norden, with local changes. Their licence texts are kept beside them;
 [vendor/README.md](vendor/README.md) records the crates.io checksums, and
@@ -381,10 +381,10 @@ DEALINGS IN THE SOFTWARE.
 ----- End upstream notice: GDAL v3.2.1 gdal/alg/gdalwarpkernel.cpp header (permission notice) -----
 
 ==============================================================================
-Vendored hdf5-reader and netcdf-reader 0.12.1
+Vendored hdf5-reader and netcdf-reader 0.13.1
 ==============================================================================
 
-vendor/hdf5-reader and vendor/netcdf-reader are version 0.12.1 of the crates.io packages from
+vendor/hdf5-reader and vendor/netcdf-reader are version 0.13.1 of the crates.io packages from
 https://github.com/roteiro-gis/netcdf-rust, `MIT OR Apache-2.0`, copyright 2026 Ian Norden.
 Their licence texts are kept beside them in vendor/ and in the wheel's licence bundle. They are
 modified by this project; vendor/PATCHES.md lists the changes.

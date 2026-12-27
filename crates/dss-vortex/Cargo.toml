@@ -23,10 +23,10 @@ name = "dss_vortex"
 
 [dependencies]
 dss-core.workspace = true
-hdf5-reader = { package = "ras-commander-fast-dss-hdf5-reader", version = "=0.12.1", path = "../../vendor/hdf5-reader", default-features = false }
+hdf5-reader = { package = "ras-commander-fast-dss-hdf5-reader", version = "=0.13.1", path = "../../vendor/hdf5-reader", default-features = false }
 flate2 = { version = "=1.1.10", default-features = false, features = ["rust_backend"] }
 hayro-jpeg2000 = { version = "=0.4.1", default-features = false, features = ["std"] }
-netcdf-reader = { package = "ras-commander-fast-dss-netcdf-reader", version = "=0.12.1", path = "../../vendor/netcdf-reader", default-features = false, features = ["netcdf4"] }
+netcdf-reader = { package = "ras-commander-fast-dss-netcdf-reader", version = "=0.13.1", path = "../../vendor/netcdf-reader", default-features = false, features = ["netcdf4"] }
 png = { version = "=0.18.1", default-features = false }
 same-file = { version = "=1.0.6", default-features = false }
 ruzstd = { version = "=0.9.1", default-features = false, features = ["std"] }
