@@ -1,7 +1,8 @@
 # Plan: crates.io names, publishable readers, self-hosted releases
 
 Status: implemented for the 0.2.0 release. From 0.3.0, macOS wheels are built and tested on
-GitHub-hosted macOS runners again; the statements about macOS below describe 0.2.0 only. See
+GitHub-hosted macOS runners again; the statements about macOS below describe 0.2.0 only. After 0.3.0, every
+job moved to GitHub-hosted runners; the self-hosted section below is history. See
 [Release procedure](releasing.md) for the current process.
 
 ## Crate names

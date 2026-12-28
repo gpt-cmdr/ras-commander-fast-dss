@@ -65,7 +65,7 @@ class _StripAuthOnHostChange(urllib.request.HTTPRedirectHandler):
 class GhRelease:
     """The GitHub REST operations used on one release. Tests replace it with an in-memory fake.
 
-    The release jobs run on CLB's self-hosted Linux runner, which has no ``gh`` CLI, so this
+    This needs no ``gh`` CLI: it
     talks to the REST API with ``GITHUB_TOKEN`` and ``GITHUB_REPOSITORY`` from the Actions
     environment. Like ``gh release upload`` without ``--clobber``, an upload whose name already
     exists fails (HTTP 422) instead of replacing the asset.
