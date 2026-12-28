@@ -1,7 +1,8 @@
 # Plan: crates.io names, publishable readers, self-hosted releases
 
 Status: implemented for the 0.2.0 release. From 0.3.0, macOS wheels are built and tested on
-GitHub-hosted macOS runners again; the statements about macOS below describe 0.2.0 only. See
+GitHub-hosted macOS runners again; the statements about macOS below describe 0.2.0 only. After 0.3.0, every
+job moved to GitHub-hosted runners; the self-hosted section below is history. See
 [Release procedure](releasing.md) for the current process.
 
 ## Crate names
@@ -12,8 +13,8 @@ GitHub-hosted macOS runners again; the statements about macOS below describe 0.2
 | `crates/dss-vortex` | `dss-vortex` | `ras-commander-fast-dss-vortex` | `dss_vortex` (unchanged) | published |
 | `crates/dss-py` | `dss-py` | `ras-commander-fast-dss-py` | `_native` (unchanged) | not published: the wheel is its distribution |
 | `crates/dss-wasm` | `dss-wasm` | `ras-commander-fast-dss-wasm` | `dss_wasm` (unchanged) | not published |
-| `vendor/hdf5-reader` | `hdf5-reader` (via `[patch.crates-io]`) | `ras-commander-fast-dss-hdf5-reader` 0.12.1 | `hdf5_reader` (unchanged) | published |
-| `vendor/netcdf-reader` | `netcdf-reader` (via `[patch.crates-io]`) | `ras-commander-fast-dss-netcdf-reader` 0.12.1 | `netcdf_reader` (unchanged) | published |
+| `vendor/hdf5-reader` | `hdf5-reader` (via `[patch.crates-io]`) | `ras-commander-fast-dss-hdf5-reader` 0.13.1 | `hdf5_reader` (unchanged) | published |
+| `vendor/netcdf-reader` | `netcdf-reader` (via `[patch.crates-io]`) | `ras-commander-fast-dss-netcdf-reader` 0.13.1 | `netcdf_reader` (unchanged) | published |
 
 The library names do not change, so no Rust source changes: `use dss_core::...` and
 `use hdf5_reader::...` keep working. Directory names do not change either.
@@ -23,21 +24,23 @@ own manifests.
 
 ## Patched readers
 
-`[patch.crates-io]` applies only inside this workspace. A crates.io user of
-`ras-commander-fast-dss-vortex` would silently build against unpatched upstream `hdf5-reader`
-and `netcdf-reader`, and would lose the resource-limit hardening in `vendor/PATCHES.md`.
+Before 0.2.0 the patched readers were applied with `[patch.crates-io]` in the root
+`Cargo.toml`. That section applies only inside this workspace: a crates.io user of
+`ras-commander-fast-dss-vortex` would have silently built against unpatched upstream
+`hdf5-reader` and `netcdf-reader` and lost the resource-limit hardening in
+`vendor/PATCHES.md`. The workspace has no `[patch.crates-io]` now.
 
 **Chosen now:** publish the two vendored readers as renamed forks:
-- `ras-commander-fast-dss-hdf5-reader` and `ras-commander-fast-dss-netcdf-reader`, version 0.12.1, matching the upstream base.
+- `ras-commander-fast-dss-hdf5-reader` and `ras-commander-fast-dss-netcdf-reader`, version 0.13.1, matching the upstream base.
 - They keep upstream's `MIT OR Apache-2.0` licence, its licence files and a repository link back to it.
-- They are path dependencies with an exact `=0.12.1` version, outside the workspace members (`exclude`), so their own dev-dependencies (which build C) stay out of this lock file.
+- They are path dependencies with an exact `=0.13.1` version, outside the workspace members (`exclude`), so their own dev-dependencies (which build C) stay out of this lock file.
 - `build_time_code.rs` asserts that there is no `[patch.crates-io]` and that each fork keeps its licence, its version and its library name.
 
 **Later (preferred):** upstream the ten changes to `roteiro-gis/netcdf-rust` (CLB has a fork,
 `gpt-cmdr/netcdf-rust`). Once an upstream release carries them, return to the upstream crates
 and yank nothing; the forks simply stop receiving versions.
 
-Fork versions track the upstream base (0.12.1). A CLB-only fix to a fork takes the next patch
+Fork versions track the upstream base (0.13.1; 0.12.1 before it). A CLB-only fix to a fork takes the next patch
 version of the fork crate and is recorded in `vendor/PATCHES.md`.
 
 ## Self-hosted runners only
@@ -58,7 +61,7 @@ version of the fork crate and is recorded in `vendor/PATCHES.md`.
 
   The publish order is: the hdf5 reader fork, the netcdf reader fork, then core, then vortex.
 
-## Needs the maintainer before the first crates.io release
+## Needed the maintainer before the first crates.io release (done for 0.2.0)
 
 1. Register CLB runners for `gpt-cmdr/ras-commander-fast-dss` in the Slurm CI keeper pools. Today the repository has none, so CI queues.
 2. Create the `crates-io` environment with a crates.io token scoped to the four crate names. Add a required reviewer.

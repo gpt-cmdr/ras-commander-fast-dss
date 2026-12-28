@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
+
+### Changed
+
+- **The patched readers move to upstream 0.13.1.** `ras-commander-fast-dss-hdf5-reader` and
+  `ras-commander-fast-dss-netcdf-reader` are now 0.13.1, re-vendored from `hdf5-reader` and
+  `netcdf-reader` 0.13.1 with CLB's ten patches re-applied (`vendor/PATCHES.md`); `hdf5-core` and
+  `netcdf-core` move to 0.13.1. This drops `lru` 0.16.4 (RUSTSEC-2026-0253, unsound) for `lru`
+  0.19.2. Upstream 0.13.1 refuses more malformed HDF5 (overlapping B-tree and symbol-table nodes,
+  node record counts above the node's capacity, storage smaller than its dataspace, invalid
+  dataspaces) and fixes fractal-heap reads of direct blocks below a child indirect block. Decoded
+  values, attributes and refusals of every NetCDF and HDF5 fixture are unchanged; the metadata
+  estimate is lower for files with v1 B-tree nodes (96 bytes for one node with 8-byte offsets),
+  because the reader now reads an 8-byte node prefix where it read the 24-byte header.
 
 ## 0.3.0
 

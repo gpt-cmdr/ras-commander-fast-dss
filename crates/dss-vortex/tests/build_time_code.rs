@@ -508,7 +508,7 @@ fn the_vendored_readers_keep_their_licences_and_add_no_build_step() {
             toml.contains("license = \"MIT OR Apache-2.0\""),
             "{crate_name}"
         );
-        assert!(toml.contains("version = \"0.12.1\""), "{crate_name}");
+        assert!(toml.contains("version = \"0.13.1\""), "{crate_name}");
         assert!(
             toml.contains(&format!("name = \"{crate_name}\"")),
             "{crate_name}"

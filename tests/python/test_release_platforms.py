@@ -122,20 +122,19 @@ def test_macos_wheel_check():
 
 
 def runners():
+    """Each declared runner. A label list on the following lines gives "", which no test accepts."""
     for path in sorted(WORKFLOWS.glob("*.yml")):
         for line in path.read_text(encoding="utf-8").splitlines():
-            match = re.match(r"\s*(?:- )?(?:runs-on|runner):\s*(.+?)\s*(?:#.*)?$", line)
+            match = re.match(r"\s*(?:- )?(?:runs-on|runner):\s*(.*?)\s*(?:#.*)?$", line)
             if match and match.group(1) != "${{ matrix.runner }}":
                 yield path.name, match.group(1)
 
 
-def test_only_macos_uses_github_hosted_runners():
-    """Linux and Windows jobs stay on CLB's self-hosted runners; the two macOS labels are the
-    only GitHub-hosted ones."""
+def test_every_job_uses_a_standard_github_hosted_runner():
+    """Standard GitHub-hosted labels only: no self-hosted runner and no larger (billed) runner."""
     used = set(runners())
     assert {label for _, label in used} == {
-        "[self-hosted, Linux, X64, clb-ci-linux]", "[self-hosted, Windows, X64, clb-ci-windows]",
-        "macos-15", "macos-15-intel"}
+        "ubuntu-latest", "windows-latest", "macos-15", "macos-15-intel"}
     assert not [pair for pair in used if pair[0] == "release.yml" and "macos" in pair[1]]
 
 

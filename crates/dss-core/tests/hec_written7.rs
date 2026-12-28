@@ -393,8 +393,8 @@ fn irregular_notes() {
     assert_eq!(d.ts.len(), 12);
     assert_eq!(d.meta.blocks_found, 2);
     let t0 = at(2001, 1, 26, 0);
-    for i in 0..12 {
-        assert_eq!(d.ts.times[i], t0 + i as i64 * 37 * 3600);
+    for (i, &t) in d.ts.times[..12].iter().enumerate() {
+        assert_eq!(t, t0 + i as i64 * 37 * 3600);
     }
     let want = notes("i5-", 0..12);
     assert_eq!(d.meta.cnotes.as_deref().unwrap(), &want[..]);

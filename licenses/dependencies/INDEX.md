@@ -6,7 +6,6 @@ the patched readers under `vendor/` (see `vendor/README.md` and `vendor/PATCHES.
 | Package | Version | SPDX expression | Source |
 |---|---|---|---|
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 | crates.io |
-| allocator-api2 | 0.2.21 | MIT OR Apache-2.0 | crates.io |
 | async-trait | 0.1.92 | MIT OR Apache-2.0 | crates.io |
 | autocfg | 1.5.1 | Apache-2.0 OR MIT | crates.io |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 | crates.io |
@@ -25,7 +24,6 @@ the patched readers under `vendor/` (see `vendor/README.md` and `vendor/PATCHES.
 | dbase | 0.8.0 | MIT | crates.io |
 | deranged | 0.5.9 | MIT OR Apache-2.0 | crates.io |
 | either | 1.19.0 | MIT OR Apache-2.0 | crates.io |
-| equivalent | 1.0.3 | Apache-2.0 OR MIT | crates.io |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 | crates.io |
 | find-msvc-tools | 0.1.15 | MIT OR Apache-2.0 | crates.io |
 | flate2 | 1.1.10 | MIT OR Apache-2.0 | crates.io |
@@ -34,9 +32,9 @@ the patched readers under `vendor/` (see `vendor/README.md` and `vendor/PATCHES.
 | futures-task | 0.3.34 | MIT OR Apache-2.0 | crates.io |
 | futures-util | 0.3.34 | MIT OR Apache-2.0 | crates.io |
 | half | 2.7.1 | MIT OR Apache-2.0 | crates.io |
-| hashbrown | 0.16.1 | MIT OR Apache-2.0 | crates.io |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 | crates.io |
 | hayro-jpeg2000 | 0.4.1 | Apache-2.0 OR MIT | crates.io |
-| hdf5-core | 0.12.1 | MIT OR Apache-2.0 | crates.io |
+| hdf5-core | 0.13.1 | MIT OR Apache-2.0 | crates.io |
 | heck | 0.5.0 | MIT OR Apache-2.0 | crates.io |
 | indoc | 2.0.8 | MIT OR Apache-2.0 | crates.io |
 | itoa | 1.0.18 | MIT OR Apache-2.0 | crates.io |
@@ -44,8 +42,8 @@ the patched readers under `vendor/` (see `vendor/README.md` and `vendor/PATCHES.
 | libc | 0.2.191 | MIT OR Apache-2.0 | crates.io |
 | libm | 0.2.16 | MIT | crates.io |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 | crates.io |
-| lru | 0.16.4 | MIT | crates.io |
-| lz4_flex | 0.11.6 | MIT | crates.io |
+| lru | 0.19.2 | MIT | crates.io |
+| lz4_flex | 0.14.2 | MIT | crates.io |
 | matrixmultiply | 0.3.11 | MIT/Apache-2.0 | crates.io |
 | memchr | 2.8.3 | Unlicense OR MIT | crates.io |
 | memmap2 | 0.9.12 | MIT OR Apache-2.0 | crates.io |
@@ -55,7 +53,7 @@ the patched readers under `vendor/` (see `vendor/README.md` and `vendor/PATCHES.
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | crates.io |
 | ndarray | 0.16.1 | MIT OR Apache-2.0 | crates.io |
 | ndarray | 0.17.2 | MIT OR Apache-2.0 | crates.io |
-| netcdf-core | 0.12.1 | MIT OR Apache-2.0 | crates.io |
+| netcdf-core | 0.13.1 | MIT OR Apache-2.0 | crates.io |
 | nix | 0.31.3 | MIT | crates.io |
 | nu-ansi-term | 0.50.3 | MIT | crates.io |
 | num-complex | 0.4.6 | MIT OR Apache-2.0 | crates.io |
@@ -80,8 +78,8 @@ the patched readers under `vendor/` (see `vendor/README.md` and `vendor/PATCHES.
 | pyo3-macros-backend | 0.24.2 | MIT OR Apache-2.0 | crates.io |
 | quick-error | 2.0.1 | MIT/Apache-2.0 | crates.io |
 | quote | 1.0.47 | MIT OR Apache-2.0 | crates.io |
-| ras-commander-fast-dss-hdf5-reader | 0.12.1 | MIT OR Apache-2.0 | vendored |
-| ras-commander-fast-dss-netcdf-reader | 0.12.1 | MIT OR Apache-2.0 | vendored |
+| ras-commander-fast-dss-hdf5-reader | 0.13.1 | MIT OR Apache-2.0 | vendored |
+| ras-commander-fast-dss-netcdf-reader | 0.13.1 | MIT OR Apache-2.0 | vendored |
 | rawpointer | 0.2.1 | MIT/Apache-2.0 | crates.io |
 | rayon | 1.12.0 | MIT OR Apache-2.0 | crates.io |
 | rayon-core | 1.13.0 | MIT OR Apache-2.0 | crates.io |
