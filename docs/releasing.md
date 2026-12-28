@@ -19,9 +19,8 @@ The Python distribution `ras-commander-fast-dss` is the release artifact. Its ve
    GitHub Release for the tag `vX.Y.Z` on the merged main commit, first as a draft and then
    published. Publishing it is the only trigger of `release.yml`: a push, a tag push or a
    dispatch starts nothing in it.
-6. Every job of `release.yml` and of the `build.yml` it calls runs on a CLB self-hosted
-   runner, except the two macOS wheel jobs, which run on GitHub-hosted macOS runners. Every
-   job is attached to a protected environment (`pypi`, or
+6. Every job of `release.yml` and of the `build.yml` it calls runs on a GitHub-hosted runner.
+   Every job is attached to a protected environment (`pypi`, or
    `crates-io` for the crates), whose required reviewer is the maintainer and whose
    deployment rule allows only `v*` tags. Approve the waiting jobs:
    - **Builds:** the wheels (Windows x86_64; manylinux and musllinux, x86_64 and aarch64,
@@ -40,8 +39,8 @@ The Python distribution `ras-commander-fast-dss` is the release artifact. Its ve
      `PYPI_API_TOKEN`. No token belongs in files, logs or history.
    - **Crates:** when `PUBLISH_CRATES` is `true`, the `crates` job publishes the reader forks,
      then the core and vortex crates, skipping versions already on crates.io.
-7. Routine CI (`ci.yml`) runs on the CLB Linux and Windows runners and on GitHub-hosted macOS
-   runners (arm64 and x86_64). If a release job fails, fix the cause
+7. Routine CI (`ci.yml`) runs on GitHub-hosted Linux, Windows and macOS (arm64 and x86_64)
+   runners. If a release job fails, fix the cause
    and re-run only that job, which asks for approval again; never rebuild or upload an
    artifact outside the workflow. The publish job is safe to re-run
    (`scripts/release_assets.py`):

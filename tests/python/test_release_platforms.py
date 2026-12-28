@@ -129,13 +129,11 @@ def runners():
                 yield path.name, match.group(1)
 
 
-def test_only_macos_uses_github_hosted_runners():
-    """Linux and Windows jobs stay on CLB's self-hosted runners; the two macOS labels are the
-    only GitHub-hosted ones."""
+def test_every_job_uses_a_standard_github_hosted_runner():
+    """Standard GitHub-hosted labels only: no self-hosted runner and no larger (billed) runner."""
     used = set(runners())
     assert {label for _, label in used} == {
-        "[self-hosted, Linux, X64, clb-ci-linux]", "[self-hosted, Windows, X64, clb-ci-windows]",
-        "macos-15", "macos-15-intel"}
+        "ubuntu-latest", "windows-latest", "macos-15", "macos-15-intel"}
     assert not [pair for pair in used if pair[0] == "release.yml" and "macos" in pair[1]]
 
 

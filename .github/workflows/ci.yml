@@ -1,9 +1,7 @@
 name: CI
-# Routine CI: Linux and Windows on CLB's self-hosted runners only, with no GitHub-hosted
-# fallback; macOS on GitHub-hosted runners, because CLB has no macOS runner. `macos-15` is
-# Apple silicon and `macos-15-intel` is Intel, so each architecture builds and tests natively
-# (no Rosetta). Pull requests from forks do not run, so untrusted code never reaches a CLB
-# runner; a maintainer re-runs them from a branch in this repository.
+# Routine CI on GitHub-hosted runners. `macos-15` is Apple silicon and `macos-15-intel` is
+# Intel, so each architecture builds and tests natively (no Rosetta). Pull requests from forks
+# do not run; a maintainer re-runs them from a branch in this repository.
 on:
   push:
     branches: [main]
@@ -20,7 +18,7 @@ jobs:
   source:
     name: Sources and notices
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.99.1
@@ -46,9 +44,9 @@ jobs:
       matrix:
         include:
           - os: linux
-            runner: [self-hosted, Linux, X64, clb-ci-linux]
+            runner: ubuntu-latest
           - os: windows
-            runner: [self-hosted, Windows, X64, clb-ci-windows]
+            runner: windows-latest
           - os: macos-arm64
             runner: macos-15
           - os: macos-x86_64
@@ -80,7 +78,7 @@ jobs:
   wasm:
     name: WebAssembly build
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.99.1
@@ -101,9 +99,9 @@ jobs:
       matrix:
         include:
           - os: linux
-            runner: [self-hosted, Linux, X64, clb-ci-linux]
+            runner: ubuntu-latest
           - os: windows
-            runner: [self-hosted, Windows, X64, clb-ci-windows]
+            runner: windows-latest
           - os: macos-arm64
             runner: macos-15
           - os: macos-x86_64
@@ -174,7 +172,7 @@ jobs:
   sdist:
     name: Source distribution builds and imports
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@1.99.1

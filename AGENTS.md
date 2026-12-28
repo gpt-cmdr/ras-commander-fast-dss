@@ -5,12 +5,11 @@ should read `docs/releasing.md` and `CHANGELOG.md` as well.
 
 ## GitHub Actions runners
 
-- **Linux and Windows: CLB self-hosted runners only.** Every Linux and Windows job in
-  `ci.yml`, `build.yml` and `release.yml` runs on CLB's self-hosted runners (`clb-ci-linux`,
-  `clb-ci-windows`). Never add a GitHub-hosted Linux or Windows job or fallback.
-- **macOS: GitHub-hosted runners.** CLB has no macOS runner, so the macOS jobs of `ci.yml`
-  and `build.yml` run on GitHub's `macos-15` (Apple silicon) and `macos-15-intel` (Intel).
-  macOS is the only exception; `tests/python/test_release_platforms.py` checks it. GitHub
+- **GitHub-hosted runners only.** This repository is public, so standard GitHub-hosted runners
+  cost nothing. Every job in `ci.yml`, `build.yml` and `release.yml` uses `ubuntu-latest`,
+  `windows-latest`, `macos-15` (Apple silicon) or `macos-15-intel` (Intel);
+  `tests/python/test_release_platforms.py` checks it. Do not add larger (billed) runners, and
+  do not route a job of this repository to CLB's self-hosted runners. GitHub
   plans to retire the macOS 15 images in late 2027; `macos-26` and `macos-26-intel` follow.
 - Pull requests from forks do not run automatically.
 - **Release builds are gated by GitHub Releases and protected environments.**

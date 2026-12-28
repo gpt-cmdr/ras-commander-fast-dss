@@ -1,12 +1,11 @@
 name: Release
 # A release starts only when the maintainer publishes a GitHub Release whose tag is
-# v<version>. Nothing here runs on a push, a tag push or a dispatch. Every job runs on CLB's
-# self-hosted runners except the two macOS wheel builds in build.yml, which run on
-# GitHub-hosted macOS runners, and every job is attached to a protected
+# v<version>. Nothing here runs on a push, a tag push or a dispatch. Every job runs on a
+# GitHub-hosted runner and is attached to a protected
 # environment (`pypi`, or `crates-io` for the crates), so each job waits for the
 # environment's required reviewer before a runner starts. Approve the build jobs first; the
-# publish jobs ask again once the artifacts exist. The CLB Linux runner has no gh CLI or
-# Docker: scripts/release_assets.py talks to the GitHub REST API, and twine uploads to PyPI.
+# publish jobs ask again once the artifacts exist. scripts/release_assets.py
+# talks to the GitHub REST API, and twine uploads to PyPI.
 on:
   release:
     types: [published]
@@ -24,7 +23,7 @@ jobs:
 
   sdist:
     name: Source distribution
-    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
+    runs-on: ubuntu-latest
     environment: pypi
     steps:
       - uses: actions/checkout@v5
@@ -54,7 +53,7 @@ jobs:
   publish:
     name: Attach to the GitHub Release and publish to PyPI
     needs: [wheels, sdist]
-    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
+    runs-on: ubuntu-latest
     environment: pypi
     permissions:
       contents: write
@@ -118,7 +117,7 @@ jobs:
     name: Publish the crates to crates.io
     needs: [publish]
     if: ${{ vars.PUBLISH_CRATES == 'true' }}
-    runs-on: [self-hosted, Linux, X64, clb-ci-linux]
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     environment: crates-io
     steps:
