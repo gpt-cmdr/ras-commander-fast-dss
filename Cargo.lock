@@ -640,7 +640,7 @@ dependencies = [
 
 [[package]]
 name = "ras-commander-fast-dss-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "miniz_oxide 0.8.9",
  "nix",
@@ -677,7 +677,7 @@ dependencies = [
 
 [[package]]
 name = "ras-commander-fast-dss-py"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "numpy",
  "pyo3",
@@ -688,7 +688,7 @@ dependencies = [
 
 [[package]]
 name = "ras-commander-fast-dss-vortex"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "flate2",
  "hayro-jpeg2000",
@@ -706,7 +706,7 @@ dependencies = [
 
 [[package]]
 name = "ras-commander-fast-dss-wasm"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "js-sys",
  "ras-commander-fast-dss-core",

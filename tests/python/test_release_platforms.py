@@ -122,9 +122,10 @@ def test_macos_wheel_check():
 
 
 def runners():
+    """Each declared runner. A label list on the following lines gives "", which no test accepts."""
     for path in sorted(WORKFLOWS.glob("*.yml")):
         for line in path.read_text(encoding="utf-8").splitlines():
-            match = re.match(r"\s*(?:- )?(?:runs-on|runner):\s*(.+?)\s*(?:#.*)?$", line)
+            match = re.match(r"\s*(?:- )?(?:runs-on|runner):\s*(.*?)\s*(?:#.*)?$", line)
             if match and match.group(1) != "${{ matrix.runner }}":
                 yield path.name, match.group(1)
 
