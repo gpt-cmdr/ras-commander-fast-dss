@@ -151,13 +151,13 @@ fn record_is_profile(t: i32) -> bool {
 fn map_ts7(e: dss7::TsError) -> ReadError {
     use dss7::TsError as E;
     // The Python binding's `map_ts7_hint`: name profile records as such.
-    if let E::UnsupportedRecordType { record_type, .. } = &e {
-        if record_is_profile(*record_type) {
-            return ReadError::new(
-                ErrorKind::Unsupported,
-                format!("{e}: it is a profile record; read it with readProfile()"),
-            );
-        }
+    if let E::UnsupportedRecordType { record_type, .. } = &e
+        && record_is_profile(*record_type)
+    {
+        return ReadError::new(
+            ErrorKind::Unsupported,
+            format!("{e}: it is a profile record; read it with readProfile()"),
+        );
     }
     let kind = match e {
         E::Dss7(inner) => return map_dss7(inner),
@@ -585,15 +585,14 @@ impl DssBuffer {
     /// Turn not-found into the typed unsupported-record error when the pathname names
     /// a record that is not a time series.
     fn refine(&mut self, err: ReadError, pathname: &str) -> ReadError {
-        if err.kind == ErrorKind::NotFound {
-            if let Some(t) = self.record_type_of(pathname) {
-                if !record_is_ts(t) {
-                    return ReadError::new(
-                        ErrorKind::Unsupported,
-                        format!("record {pathname} has type {t}, which is not a time series"),
-                    );
-                }
-            }
+        if err.kind == ErrorKind::NotFound
+            && let Some(t) = self.record_type_of(pathname)
+            && !record_is_ts(t)
+        {
+            return ReadError::new(
+                ErrorKind::Unsupported,
+                format!("record {pathname} has type {t}, which is not a time series"),
+            );
         }
         err
     }
@@ -836,7 +835,7 @@ const DAY_SECONDS: i64 = 86_400;
 /// larger than the block heclib uses and the estimate never undercounts. An E part that
 /// names no interval counts daily blocks.
 pub fn window_blocks(pathname: &str, start: i64, end: i64) -> u64 {
-    use dss6::interval::{parse_e_part, regular_block_for, BlockSpan, EPart};
+    use dss6::interval::{BlockSpan, EPart, parse_e_part, regular_block_for};
     let e = pathname.split('/').nth(5).unwrap_or("");
     let span = match parse_e_part(e.as_bytes()) {
         Some(EPart::Regular { minutes, .. }) => regular_block_for(minutes, 0),

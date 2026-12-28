@@ -14,13 +14,13 @@ mod proj;
 pub mod wkt;
 
 pub use datum::{Datum, DatumPolicy};
-pub use envelope::{reproject_envelope, Envelope};
-pub use grib::{grib2_earth, vortex_grib_crs, Earth, GribGrid};
+pub use envelope::{Envelope, reproject_envelope};
+pub use grib::{Earth, GribGrid, grib2_earth, vortex_grib_crs};
 pub use proj::PointFailed;
 
 use crate::error::VortexError;
 use crate::frame::{Crs, NamedCrs};
-use proj::{deg_to_rad, proj_param, rad_to_deg, Common, Projected};
+use proj::{Common, Projected, deg_to_rad, proj_param, rad_to_deg};
 
 /// A map projection's defining parameters; angles in degrees, offsets in metres.
 #[derive(Debug, Clone, Copy, PartialEq)]

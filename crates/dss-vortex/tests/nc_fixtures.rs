@@ -2,7 +2,7 @@
 //! `fixtures/public/netcdf/expected.json`. Bits are compared
 //! by hash, so this is also the cross-platform determinism check for this source.
 
-use dss_vortex::source::netcdf::{parse_time_cell_method, NetcdfFile};
+use dss_vortex::source::netcdf::{NetcdfFile, parse_time_cell_method};
 use dss_vortex::{Crs, DataType, FrameTime, GeoTransform, GridFrame, VortexError};
 use serde_json::Value;
 use std::fs;
@@ -208,8 +208,8 @@ fn notebook_731_shape_becomes_per_cum_inches_with_its_window() {
         ref other => panic!("{other:?}"),
     };
     // 2020-06-01 06:30 to 07:00.
-    assert_eq!(dss_time.0 .1, 6 * 3600 + 1800);
-    assert_eq!(dss_time.1 .1, 7 * 3600);
+    assert_eq!(dss_time.0.1, 6 * 3600 + 1800);
+    assert_eq!(dss_time.1.1, 7 * 3600);
     assert!(frame.cell(0, 0).unwrap().is_nan());
     assert!(!frame.cell(1, 0).unwrap().is_nan());
 }
@@ -384,9 +384,11 @@ fn a_frame_differing_from_its_step_is_noticed() {
     assert!(frame_disagrees(&moved, &frame).unwrap().starts_with("type"));
     let mut moved = s.clone();
     moved.full_name = "other".to_string();
-    assert!(frame_disagrees(&moved, &frame)
-        .unwrap()
-        .starts_with("variable"));
+    assert!(
+        frame_disagrees(&moved, &frame)
+            .unwrap()
+            .starts_with("variable")
+    );
 }
 
 /// `scaleGrid` converts km to m through indriya, by `Double.toString`'s decimal. On this file's 1.001 km axes,

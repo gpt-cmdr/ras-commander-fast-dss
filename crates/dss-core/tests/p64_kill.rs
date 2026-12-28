@@ -43,15 +43,15 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use dss_core::dss6::write::{self as w6, check_file6, create_dss6, ItsInput as ItsInput6, ItsMode};
 use dss_core::dss6::Dss6File;
+use dss_core::dss6::write::{self as w6, ItsInput as ItsInput6, ItsMode, check_file6, create_dss6};
 use dss_core::dss7::write::{
-    self as w7, create_dss7, repair_dss7, repair_dss7_with, set_barrier_hook, AlbersParameters,
-    FaultPoint, GridCompression, GridInput, GridProjection, ItsInput, LocationInput, PatternInput,
-    PdArrays, PdInput, ProfileArrays, ProfileInput, RtsInput, RtsValues, SyncMode, TsVariants,
-    WriteError, WriteOptions, WriteReport, WriteStep,
+    self as w7, AlbersParameters, FaultPoint, GridCompression, GridInput, GridProjection, ItsInput,
+    LocationInput, PatternInput, PdArrays, PdInput, ProfileArrays, ProfileInput, RtsInput,
+    RtsValues, SyncMode, TsVariants, WriteError, WriteOptions, WriteReport, WriteStep, create_dss7,
+    repair_dss7, repair_dss7_with, set_barrier_hook,
 };
-use dss_core::dss7::{table_hash, ChainState, Dss7File};
+use dss_core::dss7::{ChainState, Dss7File, table_hash};
 use dss_core::time::ymd_to_julian;
 
 // ---------------------------------------------------------------------------------
@@ -343,11 +343,7 @@ fn cases() -> Vec<&'static str> {
 }
 
 fn version(case: &str) -> u8 {
-    if case.contains('6') {
-        6
-    } else {
-        7
-    }
+    if case.contains('6') { 6 } else { 7 }
 }
 
 fn hourly(
@@ -3273,10 +3269,11 @@ fn f1_bin_reused_by_a_shorter_entry() {
     assert!((cursor + 7 + pw..cursor + 200).all(|a| word(a) == 0));
     // The killed record was never completed: it stays absent.
     let mut file = Dss7File::open(&f).unwrap();
-    assert!(file
-        .lookup(b"/T/NEW/FLOW/01Mar2021/1Hour/S/")
-        .unwrap()
-        .is_none());
+    assert!(
+        file.lookup(b"/T/NEW/FLOW/01Mar2021/1Hour/S/")
+            .unwrap()
+            .is_none()
+    );
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -3598,7 +3595,7 @@ fn others(d: &Path, keep: &[&Path]) -> Vec<String> {
 /// without one (Windows) it fails, keeping the verified copy and naming it.
 #[test]
 fn r16_r13_copy_out_faults_and_publication() {
-    use dss_core::dss7::write::{set_copy_out_fault, COPY_OUT_FAULT_STEPS};
+    use dss_core::dss7::write::{COPY_OUT_FAULT_STEPS, set_copy_out_fault};
     let d = tmp("r16");
     let src = d.join("src.dss");
     make_base("rts7_new", &src);
@@ -4148,14 +4145,16 @@ fn r21_rejected_readable_candidate_before_a_fallback_is_reported() {
             if why.contains("names another record") && why.contains("differs")),
         "{entry:?}"
     );
-    assert!(rep
-        .ledger
-        .iter()
-        .any(|c| c.info_address == Some(orphan) && c.outcome == CandidateOutcome::Copied));
-    assert!(rep
-        .not_copied
-        .iter()
-        .any(|(q, _)| q.eq_ignore_ascii_case(&p)));
+    assert!(
+        rep.ledger
+            .iter()
+            .any(|c| c.info_address == Some(orphan) && c.outcome == CandidateOutcome::Copied)
+    );
+    assert!(
+        rep.not_copied
+            .iter()
+            .any(|(q, _)| q.eq_ignore_ascii_case(&p))
+    );
     let _ = std::fs::remove_dir_all(&d);
 }
 
@@ -4796,11 +4795,11 @@ fn check_tail_case(
         if has_tail {
             *tc.tails.entry(format!("{long} {tag}")).or_default() += 1;
         }
-        if let Some(k) = &keep {
-            if has_tail {
-                std::fs::create_dir_all(k).unwrap();
-                std::fs::copy(&f, k.join(format!("{long}_{tag}_{at}_killed.dss"))).unwrap();
-            }
+        if let Some(k) = &keep
+            && has_tail
+        {
+            std::fs::create_dir_all(k).unwrap();
+            std::fs::copy(&f, k.join(format!("{long}_{tag}_{at}_killed.dss"))).unwrap();
         }
         for short in TAIL_SHORT {
             let xs = &x_short[short];
@@ -4816,11 +4815,11 @@ fn check_tail_case(
             counts.phase(long, &tag, &point, &label, || {
                 check_tail_repaired(&g, &format!("{what} {label}"), &x_long, xs)
             });
-            if let Some(k) = &keep {
-                if has_tail {
-                    let name = format!("{long}_{tag}_{at}_{short}_repaired.dss");
-                    std::fs::copy(&g, k.join(name)).unwrap();
-                }
+            if let Some(k) = &keep
+                && has_tail
+            {
+                let name = format!("{long}_{tag}_{at}_{short}_repaired.dss");
+                std::fs::copy(&g, k.join(name)).unwrap();
             }
             let _ = std::fs::remove_file(&g);
             // A second kill inside the shorter write, at every one of its barriers: inside

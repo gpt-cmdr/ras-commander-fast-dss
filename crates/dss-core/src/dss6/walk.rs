@@ -19,7 +19,7 @@ use super::hash::pathname_hash;
 use super::info::{path_words, unpack_chars};
 use super::pathname::pseudo_display_path;
 use super::source::word_byte_offset;
-use super::{Dss6Error, Dss6File, ReadAt, MAX_PATHNAME, NLBIN, NPERM};
+use super::{Dss6Error, Dss6File, MAX_PATHNAME, NLBIN, NPERM, ReadAt};
 use crate::catalog::{AnomalyKind, Catalog, CatalogAnomaly, CatalogEntry, RecordStatus};
 use crate::chain::ChainHops;
 use std::collections::{HashMap, HashSet};
@@ -116,10 +116,10 @@ impl Dss6BinEntry {
     /// Pathname as HEC catalogs it: for pseudo-regular records (`KBPINTL > 0`) the E part
     /// shows `~<interval>` (dss6.md §6.3). Otherwise the stored pathname.
     pub fn display_pathname(&self) -> Vec<u8> {
-        if self.pseudo_interval > 0 {
-            if let Some(p) = pseudo_display_path(&self.pathname, self.pseudo_interval) {
-                return p;
-            }
+        if self.pseudo_interval > 0
+            && let Some(p) = pseudo_display_path(&self.pathname, self.pseudo_interval)
+        {
+            return p;
         }
         self.pathname.clone()
     }
@@ -218,7 +218,7 @@ impl Anomalies {
         let mut over: Vec<_> = self
             .counts
             .iter()
-            .filter(|(_, &n)| n > MAX_ANOMALIES_PER_KIND)
+            .filter(|&(_, &n)| n > MAX_ANOMALIES_PER_KIND)
             .collect();
         over.sort_by_key(|(k, _)| format!("{k:?}"));
         for (kind, n) in over {
@@ -411,11 +411,7 @@ impl<S: ReadAt> Dss6File<S> {
                         Err(_) => break,
                     }
                 }
-                if out.is_empty() {
-                    Err(first)
-                } else {
-                    Ok(out)
-                }
+                if out.is_empty() { Err(first) } else { Ok(out) }
             }
         }
     }

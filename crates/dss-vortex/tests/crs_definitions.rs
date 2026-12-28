@@ -3,8 +3,8 @@
 
 use dss_vortex::crs::wkt::{SHG_ESRI_WKT, SHG_GDAL_WKT};
 use dss_vortex::crs::{
-    grib2_earth, reproject_envelope, vortex_grib_crs, CrsDef, Datum, DatumPolicy, Earth, Envelope,
-    GribGrid, Projection, Transformer,
+    CrsDef, Datum, DatumPolicy, Earth, Envelope, GribGrid, Projection, Transformer, grib2_earth,
+    reproject_envelope, vortex_grib_crs,
 };
 use dss_vortex::{Crs, NamedCrs, VortexError};
 use std::fs;
@@ -516,12 +516,18 @@ fn duplicate_or_unknown_elements_are_refused() {
     ] {
         assert_refused(&sub(SHG_GDAL_WKT, from, to));
     }
-    assert_refused("GEOGCS[\"g\",DATUM[\"NAD83\",SPHEROID[\"s\",6378137,298.257222101]),PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]");
-    assert_refused("GEOGCS[\"g\",DATUM[\"d\",SPHEROID[\"s\",6378137,0.5]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]");
+    assert_refused(
+        "GEOGCS[\"g\",DATUM[\"NAD83\",SPHEROID[\"s\",6378137,298.257222101]),PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]",
+    );
+    assert_refused(
+        "GEOGCS[\"g\",DATUM[\"d\",SPHEROID[\"s\",6378137,0.5]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]",
+    );
 }
 
 fn nad83(datum_extra: &str) -> String {
-    format!("GEOGCS[\"g\",DATUM[\"NAD83\",SPHEROID[\"s\",6378137,298.257222101]{datum_extra}],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]")
+    format!(
+        "GEOGCS[\"g\",DATUM[\"NAD83\",SPHEROID[\"s\",6378137,298.257222101]{datum_extra}],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"
+    )
 }
 
 #[test]
@@ -547,17 +553,31 @@ fn datum_refusals_cannot_be_sidestepped_by_the_text() {
     assert!(refused_datum(&nad83(
         ",EXTENSION[\"PROJ4_GRIDS\",\"conus\"]"
     )));
-    assert!(refused_datum("GEOGCS[\"g\",DATUM[\"North_American_Datum_1927\",SPHEROID[\"s\",6378137,298.257222101]],DATUM[\"NAD83\",SPHEROID[\"s\",6378137,298.257222101]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"));
+    assert!(refused_datum(
+        "GEOGCS[\"g\",DATUM[\"North_American_Datum_1927\",SPHEROID[\"s\",6378137,298.257222101]],DATUM[\"NAD83\",SPHEROID[\"s\",6378137,298.257222101]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"
+    ));
     // A name that disagrees with the ellipsoid.
-    assert!(refused_datum("GEOGCS[\"g\",DATUM[\"NAD83\",SPHEROID[\"Clarke 1866\",6378206.4,294.978698213898]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"));
-    assert!(refused_datum("GEOGCS[\"g\",DATUM[\"WGS_1984\",SPHEROID[\"s\",6378137,298.257222101]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"));
+    assert!(refused_datum(
+        "GEOGCS[\"g\",DATUM[\"NAD83\",SPHEROID[\"Clarke 1866\",6378206.4,294.978698213898]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"
+    ));
+    assert!(refused_datum(
+        "GEOGCS[\"g\",DATUM[\"WGS_1984\",SPHEROID[\"s\",6378137,298.257222101]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"
+    ));
     // A real datum's name on a sphere.
-    assert!(refused_datum("GEOGCS[\"g\",DATUM[\"North_American_Datum_1927\",SPHEROID[\"s\",6371229,0]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"));
+    assert!(refused_datum(
+        "GEOGCS[\"g\",DATUM[\"North_American_Datum_1927\",SPHEROID[\"s\",6371229,0]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"
+    ));
     // An authority that disagrees with an accepted name or an unnamed datum.
     assert!(refused_datum(&nad83(",AUTHORITY[\"EPSG\",\"6267\"]")));
-    assert!(refused_datum("GEOGCS[\"g\",DATUM[\"unknown\",SPHEROID[\"s\",6378137,298.257222101],AUTHORITY[\"EPSG\",\"6267\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"));
-    assert!(refused_datum("GEOGCS[\"g\",DATUM[\"unknown\",SPHEROID[\"s\",6371229,0],AUTHORITY[\"EPSG\",\"6267\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"));
-    assert!(refused_datum("GEOGCS[\"g\",DATUM[\"NAD83\",SPHEROID[\"s\",6378137,298.257222101]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433],AUTHORITY[\"EPSG\",\"4267\"]]"));
+    assert!(refused_datum(
+        "GEOGCS[\"g\",DATUM[\"unknown\",SPHEROID[\"s\",6378137,298.257222101],AUTHORITY[\"EPSG\",\"6267\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"
+    ));
+    assert!(refused_datum(
+        "GEOGCS[\"g\",DATUM[\"unknown\",SPHEROID[\"s\",6371229,0],AUTHORITY[\"EPSG\",\"6267\"]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]"
+    ));
+    assert!(refused_datum(
+        "GEOGCS[\"g\",DATUM[\"NAD83\",SPHEROID[\"s\",6378137,298.257222101]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433],AUTHORITY[\"EPSG\",\"4267\"]]"
+    ));
     // The accepted forms stay accepted.
     assert!(!refused_datum(&nad83("")));
     assert!(!refused_datum(&nad83(",TOWGS84[0,0,0,0,0,0,0]")));

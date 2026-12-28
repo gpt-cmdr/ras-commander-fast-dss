@@ -45,7 +45,7 @@ pub fn split_parts(path: &[u8]) -> Option<[std::ops::Range<usize>; 6]> {
     let slashes: Vec<usize> = path
         .iter()
         .enumerate()
-        .filter(|(_, &c)| c == b'/')
+        .filter(|&(_, &c)| c == b'/')
         .map(|(i, _)| i)
         .collect();
     if slashes.len() != 7 || slashes[0] != 0 || slashes[6] != path.len() - 1 {

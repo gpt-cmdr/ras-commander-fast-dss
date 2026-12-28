@@ -234,8 +234,7 @@ pub fn is_depth_unit(unit: Unit) -> bool {
 /// Why a source is not a rain depth, from its own name and units, or `None` if it is. Vortex calls all of
 /// these precipitation (`VortexVariable.fromName`), which is what a parity route keeps.
 pub fn not_a_rain_depth(variable: &str, source_units: &str) -> Option<String> {
-    const VORTEX_ROUTE: &str =
-        "To keep the record Vortex writes, state window_rule \"vortex\" with \
+    const VORTEX_ROUTE: &str = "To keep the record Vortex writes, state window_rule \"vortex\" with \
                                 data_type \"INST-VAL\"";
     let lower = variable.to_ascii_lowercase();
     // A word that ends in "rate": `PrecipRate` and `Precip_rate`, and not `Integrated`.

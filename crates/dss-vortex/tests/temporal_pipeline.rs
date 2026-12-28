@@ -3,15 +3,15 @@
 
 #![allow(clippy::result_large_err)]
 
-use dss_core::dss7::write::{FaultPoint, WriteStep};
 use dss_core::dss7::Dss7File;
+use dss_core::dss7::write::{FaultPoint, WriteStep};
 use dss_core::grid_write::GRID_NODATA;
 use dss_vortex::frame::GeoTransform;
 use dss_vortex::import::{self, ArrayInput, Failure, ImportRequest, Selection};
 use dss_vortex::sink_dss::{self, Parts, SinkCrs, SinkOptions};
 use dss_vortex::temporal::{
-    self, parse_stamp, read_window, resample_times, shift_times, Rule, TemporalError,
-    TemporalRequest,
+    self, Rule, TemporalError, TemporalRequest, parse_stamp, read_window, resample_times,
+    shift_times,
 };
 use dss_vortex::units::{self, Overrides};
 use dss_vortex::warp::{Align, Method};
@@ -991,10 +991,12 @@ fn a_rerun_replaces_its_windows_and_leaves_every_other_record() {
     let first = snapshot(&out);
     assert_eq!(first.len(), 4);
     let report = shift_times(&request(&short, &out), 3600, 3600, &mut go()).unwrap();
-    assert!(report
-        .records
-        .iter()
-        .all(|r| r.record.outcome == "replaced"));
+    assert!(
+        report
+            .records
+            .iter()
+            .all(|r| r.record.outcome == "replaced")
+    );
     let second = snapshot(&out);
     assert_eq!(second.len(), 4, "no record is removed");
     // Sorted by name, and the two later windows are the earlier run's, bit for bit.
@@ -1006,9 +1008,11 @@ fn a_rerun_replaces_its_windows_and_leaves_every_other_record() {
     }
     for part in ["N/01JAN2024:0100/", "N/01JAN2024:0200/"] {
         assert_ne!(by_name(&second, part), by_name(&first, part), "{part}");
-        assert!(by_name(&second, part)
-            .iter()
-            .all(|&b| b == 9.5f32.to_bits()));
+        assert!(
+            by_name(&second, part)
+                .iter()
+                .all(|&b| b == 9.5f32.to_bits())
+        );
     }
 
     // The resampler.
@@ -1026,9 +1030,11 @@ fn a_rerun_replaces_its_windows_and_leaves_every_other_record() {
         by_name(&second, "01JAN2024:0300/01JAN2024:0400"),
         by_name(&first, "01JAN2024:0300/01JAN2024:0400")
     );
-    assert!(by_name(&second, "01JAN2024:0000/01JAN2024:0100")
-        .iter()
-        .all(|&b| b == 9.5f32.to_bits()));
+    assert!(
+        by_name(&second, "01JAN2024:0000/01JAN2024:0100")
+            .iter()
+            .all(|&b| b == 9.5f32.to_bits())
+    );
 }
 
 // A period and an instant, moved across each boundary, in each type.

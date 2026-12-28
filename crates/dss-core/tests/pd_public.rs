@@ -170,7 +170,9 @@ fn sample7_four_curve_frequency_record() {
     );
     assert_eq!(
         f32s(&p.ordinates),
-        &[0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 80.0, 90.0, 95.0]
+        &[
+            0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 80.0, 90.0, 95.0
+        ]
     );
     let v = f32s(&p.values);
     assert_eq!(v[0], 20912.982);
@@ -255,7 +257,9 @@ fn castro_storage_outflow_table() {
     );
     assert_eq!(
         f32s(&p.values),
-        &[0.0, 2.0, 10.0, 20.0, 30.0, 50.0, 80.0, 120.0, 1500.0, 3000.0]
+        &[
+            0.0, 2.0, 10.0, 20.0, 30.0, 50.0, 80.0, 120.0, 1500.0, 3000.0
+        ]
     );
     assert_eq!(
         (p.units_independent.as_str(), p.units_dependent.as_str()),

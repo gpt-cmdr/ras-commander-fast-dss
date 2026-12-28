@@ -72,7 +72,7 @@ fn ts_json(kind: &str, req: &str, r: Result<Dss7Ts, String>) -> String {
                 "{{\"kind\":\"{kind}\",\"request\":{},\"status\":-1,\"error\":{}}}",
                 jstr(req.as_bytes()),
                 jstr(e.as_bytes())
-            )
+            );
         }
     };
     let vals: Vec<String> = match &r.ts.values {
@@ -642,10 +642,11 @@ fn aliases_read_their_primary() {
     let d = dataset(&mut f, "/P32/ALIAS TWO/STAGE//1Day/ALT/", None);
     assert_eq!(d.ts.len(), 22);
     // A removed alias is not found.
-    assert!(f
-        .lookup(b"/P32/ALIAS GONE/FLOW/01JAN2001/1Day/OBS/")
-        .unwrap()
-        .is_none());
+    assert!(
+        f.lookup(b"/P32/ALIAS GONE/FLOW/01JAN2001/1Day/OBS/")
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[test]

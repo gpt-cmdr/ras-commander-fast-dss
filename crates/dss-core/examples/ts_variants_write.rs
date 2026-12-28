@@ -12,8 +12,8 @@
 use dss_core::dss6::write as w6;
 use dss_core::dss7::interval::parse_date;
 use dss_core::dss7::write::{
-    write_its_variants, write_pattern, write_rts_variants, FaultPoint, ItsInput, PatternInput,
-    RtsInput, RtsValues, TsNotes, TsVariants, WriteError, WriteOptions, WriteReport, WriteStep,
+    FaultPoint, ItsInput, PatternInput, RtsInput, RtsValues, TsNotes, TsVariants, WriteError,
+    WriteOptions, WriteReport, WriteStep, write_its_variants, write_pattern, write_rts_variants,
 };
 use std::process::ExitCode;
 

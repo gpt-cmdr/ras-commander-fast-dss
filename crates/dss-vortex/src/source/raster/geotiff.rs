@@ -15,11 +15,11 @@
 //! points, a negative scale. Overview images are skipped, as they do not hold the base data.
 //! Scale and offset in `GDAL_METADATA` are not applied, as `Band.ReadRaster` does not apply them.
 
-use super::{alloc_zeroed, geokeys, Decoded, Limits};
-use crate::error::VortexError;
+use super::{Decoded, Limits, alloc_zeroed, geokeys};
 use crate::GeoTransform;
+use crate::error::VortexError;
 use flate2::{Decompress, FlushDecompress, Status};
-use weezl::{decode::Decoder as LzwDecoder, BitOrder, LzwStatus};
+use weezl::{BitOrder, LzwStatus, decode::Decoder as LzwDecoder};
 
 const FORMAT: &str = "GeoTIFF";
 
@@ -272,7 +272,7 @@ impl<'a> Tiff<'a> {
                 return Err(malformed(format!(
                     "tag {} has non-integer type {kind}",
                     e.tag
-                )))
+                )));
             }
         };
         let at = (index * size) as usize;
@@ -763,13 +763,13 @@ fn geotransform(
             return Err(refused(
                 "georeference",
                 "the file states none; GDAL would report a unit transform",
-            ))
+            ));
         }
         (None, Some(_), None) => {
             return Err(refused(
                 "georeference",
                 "tie points with no scale are ground control, not a transform",
-            ))
+            ));
         }
         _ => return Err(refused("georeference", "conflicting georeference tags")),
     };
@@ -848,20 +848,19 @@ pub(crate) fn decode(data: &[u8], limits: &Limits) -> Result<Decoded, VortexErro
             return Err(refused(
                 "sample type",
                 format!("{bits} bits, SampleFormat {format_code}"),
-            ))
+            ));
         }
     };
     // GDAL's legacy spelling of Int8: an unsigned byte with PIXELTYPE=SIGNEDBYTE in its metadata
     // (`GTiffDataset::OpenOffset`). Versions differ on it, as they do on SampleFormat 2.
-    if bits == 8 {
-        if let Some(entry) = t.find(first, count, TAG_GDAL_METADATA)? {
-            if t.ascii(&entry)?.windows(10).any(|w| w == b"SIGNEDBYTE") {
-                return Err(refused(
-                    "sample type",
-                    "PIXELTYPE=SIGNEDBYTE in GDAL_METADATA",
-                ));
-            }
-        }
+    if bits == 8
+        && let Some(entry) = t.find(first, count, TAG_GDAL_METADATA)?
+        && t.ascii(&entry)?.windows(10).any(|w| w == b"SIGNEDBYTE")
+    {
+        return Err(refused(
+            "sample type",
+            "PIXELTYPE=SIGNEDBYTE in GDAL_METADATA",
+        ));
     }
     let compression = match expect(t, first, count, TAG_COMPRESSION, "Compression")? {
         1 => Compression::None,
@@ -877,7 +876,7 @@ pub(crate) fn decode(data: &[u8], limits: &Limits) -> Result<Decoded, VortexErro
             return Err(refused(
                 "predictor",
                 format!("{other} with {bits}-bit samples"),
-            ))
+            ));
         }
     }
     let photometric = expect(

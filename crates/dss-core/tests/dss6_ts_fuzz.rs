@@ -8,7 +8,7 @@
 
 mod dss6_ts_support;
 
-use dss_core::dss6::{word_byte_offset, DatasetOptions, Dss6File, TsReadOptions};
+use dss_core::dss6::{DatasetOptions, Dss6File, TsReadOptions, word_byte_offset};
 
 struct Rng(u64);
 impl Rng {
@@ -145,7 +145,7 @@ fn fuzz_base(base: &[u8], t: &mut Tally, rng: &mut Rng, heavy: bool) {
         for &v in &hostile {
             let mut b = base.to_vec();
             set_word(&mut b, addr, v);
-            exercise(&b, t, heavy && rng.next() % 8 == 0);
+            exercise(&b, t, heavy && rng.next().is_multiple_of(8));
         }
         for _ in 0..4 {
             let mut b = base.to_vec();

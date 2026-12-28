@@ -7,7 +7,7 @@
 
 use super::georef_maths as m;
 use super::numbers::{
-    int4, nearly_equals_f32, nearly_equals_f64, pow10_f64, wkt_number, UNDEFINED,
+    UNDEFINED, int4, nearly_equals_f32, nearly_equals_f64, pow10_f64, wkt_number,
 };
 use crate::error::VortexError;
 use crate::units::km_to_m_or_refuse;
@@ -482,8 +482,7 @@ fn pretty_geogcs(radius: f64) -> Result<String, VortexError> {
     ))
 }
 
-const PRETTY_TAIL: &str =
-    "    PARAMETER[\"false_easting\",0],\n    PARAMETER[\"false_northing\",0],\n    \
+const PRETTY_TAIL: &str = "    PARAMETER[\"false_easting\",0],\n    PARAMETER[\"false_northing\",0],\n    \
      UNIT[\"Meter\",1],\n    AXIS[\"Easting\",EAST],\n    AXIS[\"Northing\",NORTH]]";
 
 /// `WktFactory.createWkt`, `LambertConformal` branch: `SetLCC`, `ExportToPrettyWkt`.

@@ -3,15 +3,15 @@
 //!
 //! `fixtures/public/vortex_p51/expected.json` was recorded from Vortex 1.1.0.
 
-use dss_core::dss7::write::{
-    create_dss7, write_rts, FaultPoint, RtsInput, RtsValues, WriteError, WriteOptions, WriteStep,
-};
-use dss_core::dss7::Dss7File;
 use dss_core::TsValues;
+use dss_core::dss7::Dss7File;
+use dss_core::dss7::write::{
+    FaultPoint, RtsInput, RtsValues, WriteError, WriteOptions, WriteStep, create_dss7, write_rts,
+};
 use dss_vortex::crs::{CrsDef, DatumPolicy};
 use dss_vortex::zonal::{
-    self, Compat, GridPlacement, GridToPointFailure, GridToPointRequest, Part, PointParts, Pt,
-    Statistic, ZonalRequest, ZoneLimits, ZoneSet, MISSING,
+    self, Compat, GridPlacement, GridToPointFailure, GridToPointRequest, MISSING, Part, PointParts,
+    Pt, Statistic, ZonalRequest, ZoneLimits, ZoneSet,
 };
 use dss_vortex::{Crs, VortexError};
 use serde_json::Value;
@@ -447,23 +447,27 @@ fn a_crs_is_never_guessed() {
     assert_eq!(cells[0].cells.len(), 6 * 4);
     // Both at once are refused, whichever is right.
     std::fs::write(base.with_extension("prj"), SHG_WKT).unwrap();
-    assert!(ZoneSet::read(
-        &shp,
-        "Name",
-        Some(&Crs::Wkt(SHG_WKT.into())),
-        &ZoneLimits::default()
-    )
-    .is_err());
+    assert!(
+        ZoneSet::read(
+            &shp,
+            "Name",
+            Some(&Crs::Wkt(SHG_WKT.into())),
+            &ZoneLimits::default()
+        )
+        .is_err()
+    );
     // A datum this library does not shift.
     std::fs::write(base.with_extension("prj"), "GEOGCS[\"NAD27\",DATUM[\"North_American_Datum_1927\",SPHEROID[\"Clarke 1866\",6378206.4,294.9786982]],PRIMEM[\"Greenwich\",0],UNIT[\"degree\",0.0174532925199433]]").unwrap();
     let set = read(&shp).unwrap();
-    assert!(zonal::zone_masks(
-        &set,
-        &sample_grid(),
-        DatumPolicy::Refuse,
-        &ZoneLimits::default()
-    )
-    .is_err());
+    assert!(
+        zonal::zone_masks(
+            &set,
+            &sample_grid(),
+            DatumPolicy::Refuse,
+            &ZoneLimits::default()
+        )
+        .is_err()
+    );
     // Web Mercator is for zones only.
     let web = "PROJCS[\"WGS_1984_Web_Mercator_Auxiliary_Sphere\",GEOGCS[\"GCS_WGS_1984\",DATUM[\"D_WGS_1984\",SPHEROID[\"WGS_1984\",6378137.0,298.257223563]],PRIMEM[\"Greenwich\",0.0],UNIT[\"Degree\",0.0174532925199433]],PROJECTION[\"Mercator_Auxiliary_Sphere\"],PARAMETER[\"False_Easting\",0.0],PARAMETER[\"False_Northing\",0.0],PARAMETER[\"Central_Meridian\",0.0],PARAMETER[\"Standard_Parallel_1\",0.0],PARAMETER[\"Auxiliary_Sphere_Type\",0.0],UNIT[\"Meter\",1.0]]";
     assert!(CrsDef::parse_wkt(web).is_err());
@@ -486,13 +490,15 @@ fn a_crs_is_never_guessed() {
     let gj = dir.join("g.geojson");
     std::fs::write(&gj, br#"{"type":"FeatureCollection","crs":{"type":"name","properties":{"name":"EPSG:26915"}},"features":[{"type":"Feature","properties":{"Name":"A"},"geometry":{"type":"Point","coordinates":[0,0]}}]}"#).unwrap();
     assert!(read(&gj).unwrap_err().to_string().contains("EPSG:26915"));
-    assert!(ZoneSet::read(
-        &gj,
-        "Name",
-        Some(&Crs::Wkt(SHG_WKT.into())),
-        &ZoneLimits::default()
-    )
-    .is_ok());
+    assert!(
+        ZoneSet::read(
+            &gj,
+            "Name",
+            Some(&Crs::Wkt(SHG_WKT.into())),
+            &ZoneLimits::default()
+        )
+        .is_ok()
+    );
 }
 
 #[test]
@@ -828,10 +834,12 @@ fn the_area_weighted_mean_is_its_own_option_and_weighs_by_area() {
         "Name",
     );
     r.area_weighted = true;
-    assert!(zonal::compute(&r)
-        .unwrap_err()
-        .to_string()
-        .contains("overlap"));
+    assert!(
+        zonal::compute(&r)
+            .unwrap_err()
+            .to_string()
+            .contains("overlap")
+    );
     // Outside the grid: missing.
     let out = work.join("out");
     write_shp(

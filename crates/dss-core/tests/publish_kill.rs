@@ -29,8 +29,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use dss_core::dss6::write::{create_dss6, create_dss6_with};
 use dss_core::dss7::write::{
-    create_dss7, create_dss7_with, repair_dss7, set_publish_hook, set_write_clock, write_rts,
-    PublishPoint, RtsInput, RtsValues, SyncMode, WriteError, WriteOptions,
+    PublishPoint, RtsInput, RtsValues, SyncMode, WriteError, WriteOptions, create_dss7,
+    create_dss7_with, repair_dss7, set_publish_hook, set_write_clock, write_rts,
 };
 
 /// 2021-03-04 05:06:07 UTC: every file of this test is stamped with it.
@@ -379,16 +379,20 @@ fn concurrent_creates_of_one_destination() {
         });
         let ok = results.iter().filter(|r| r.is_ok()).count();
         assert_eq!(ok, 1, "{op}: {results:?}");
-        assert!(results
-            .iter()
-            .all(|r| r.is_ok() || matches!(r, Err(WriteError::AlreadyExists(_)))));
+        assert!(
+            results
+                .iter()
+                .all(|r| r.is_ok() || matches!(r, Err(WriteError::AlreadyExists(_))))
+        );
         assert_eq!(names(&d), BTreeSet::from(["new.dss".to_string()]), "{op}");
         if v == 7 {
             dss_core::dss7::Dss7File::open(&dest).unwrap();
         } else {
-            assert!(dss_core::dss6::write::check_file6(&dest)
-                .unwrap()
-                .is_clean());
+            assert!(
+                dss_core::dss6::write::check_file6(&dest)
+                    .unwrap()
+                    .is_clean()
+            );
         }
         let _ = std::fs::remove_dir_all(&d);
     }

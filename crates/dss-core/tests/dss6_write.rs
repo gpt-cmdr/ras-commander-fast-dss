@@ -13,16 +13,16 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+use dss_core::TsValues;
 use dss_core::dss6::interval::{iymdjl, parse_d_part};
 use dss_core::dss6::write::{
-    check_file6, create_dss6, validate_its6_input, validate_rts6_input, write_its6, write_rts6,
-    ItsInput, ItsMode, DSS6_STEP_ORDER,
+    DSS6_STEP_ORDER, ItsInput, ItsMode, check_file6, create_dss6, validate_its6_input,
+    validate_rts6_input, write_its6, write_rts6,
 };
-use dss_core::dss6::{zhash6, Dss6File};
+use dss_core::dss6::{Dss6File, zhash6};
 use dss_core::dss7::write::{
     BlockOutcome, FaultPoint, RtsInput, RtsValues, WriteError, WriteOptions, WriteStep,
 };
-use dss_core::TsValues;
 
 fn fixture(name: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))

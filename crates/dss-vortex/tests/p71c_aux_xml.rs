@@ -2,9 +2,9 @@
 //! only. Georeferencing, CRS, transform, mask and scale never come from it: a sidecar stating any of
 //! them is a typed refusal, and an accepted sidecar leaves the raster's own placement unchanged.
 
-use dss_vortex::import::{open_source, OpenOptions};
-use dss_vortex::source::raster::{RasterFile, ReadOptions};
 use dss_vortex::VortexError;
+use dss_vortex::import::{OpenOptions, open_source};
+use dss_vortex::source::raster::{RasterFile, ReadOptions};
 use std::path::Path;
 
 const BAND: &str = "<PAMRasterBand band=\"1\">";

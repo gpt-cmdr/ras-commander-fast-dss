@@ -5,8 +5,8 @@
 
 mod dss7_common;
 
-use dss7_common::{bald_eagle, get_word, sample7, set_word, Rng};
 use dss_core::dss7::{Dss7File, RecordRef, TsReadOptions, TsWindow};
+use dss7_common::{Rng, bald_eagle, get_word, sample7, set_word};
 
 fn iters() -> u64 {
     std::env::var("DSS7_TS_FUZZ_ITERS")
@@ -65,7 +65,7 @@ fn split(p: &[u8]) -> Option<Vec<u8>> {
     let idx: Vec<usize> = p
         .iter()
         .enumerate()
-        .filter(|(_, &b)| b == b'/')
+        .filter(|&(_, &b)| b == b'/')
         .map(|(i, _)| i)
         .collect();
     if idx.len() != 7 {

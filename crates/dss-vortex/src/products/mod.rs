@@ -23,9 +23,9 @@
 pub(crate) mod mrms_table;
 pub mod window;
 
+use crate::DataType;
 use crate::error::VortexError;
 use crate::source::grib::pds::Product;
-use crate::DataType;
 use mrms_table::MRMS_PARAMETERS;
 use std::collections::BTreeMap;
 

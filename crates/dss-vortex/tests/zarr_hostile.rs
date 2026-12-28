@@ -106,7 +106,7 @@ fn zstd_bomb() -> Vec<u8> {
 
 /// 64 MiB of zeros as a zlib stream: about 64 kB.
 fn zlib_bomb() -> Vec<u8> {
-    use flate2::{write::ZlibEncoder, Compression};
+    use flate2::{Compression, write::ZlibEncoder};
     use std::io::Write;
     let mut z = ZlibEncoder::new(Vec::new(), Compression::best());
     let block = vec![0u8; 1 << 20];

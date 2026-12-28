@@ -62,7 +62,7 @@ fn output_options(
         other => {
             return Err(PyValueError::new_err(format!(
                 "align must be \"refuse\" or \"vortex\", not {other:?}"
-            )))
+            )));
         }
     };
     Ok(OutputOptions {
@@ -293,12 +293,12 @@ fn grid_clip<'py>(
         (Some(_), None, None) => {
             return Err(PyValueError::new_err(
                 "an envelope needs envelope_crs: a CRS is never assumed",
-            ))
+            ));
         }
         _ => {
             return Err(PyValueError::new_err(
                 "give an envelope with envelope_crs, or a shapefile",
-            ))
+            ));
         }
     };
     let request = ClipRequest { bounds };

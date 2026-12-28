@@ -13,10 +13,10 @@ use std::io::{Read, Seek, SeekFrom};
 
 use super::io::Io;
 use super::{
-    BlockOutcome, BlockReport, WriteError, WriteOptions, WriteReport, WriteStep, NEW_FILE_VERSION6,
-    PROGRAM_NAME6,
+    BlockOutcome, BlockReport, NEW_FILE_VERSION6, PROGRAM_NAME6, WriteError, WriteOptions,
+    WriteReport, WriteStep,
 };
-use crate::dss6::{zhash6, Dss6Header, EOF_FLAG, HEADER_BYTES, NPERM};
+use crate::dss6::{Dss6Header, EOF_FLAG, HEADER_BYTES, NPERM, zhash6};
 use crate::dss7::write::lockhold;
 use crate::lock::{self, LockReason, LockRefusal};
 use crate::time::julian_to_ymd;
@@ -610,13 +610,14 @@ impl<'a> Engine<'a> {
             return Ok(());
         }
         crate::dss7::write::barrier(self.block_index, Some(step));
-        if let Some(fp) = self.opts.fault {
-            if fp.block == self.block_index && fp.step == step {
-                return Err(WriteError::InjectedFault {
-                    block: self.block_index,
-                    step,
-                });
-            }
+        if let Some(fp) = self.opts.fault
+            && fp.block == self.block_index
+            && fp.step == step
+        {
+            return Err(WriteError::InjectedFault {
+                block: self.block_index,
+                step,
+            });
         }
         Ok(())
     }
@@ -796,7 +797,7 @@ impl<'a> Engine<'a> {
                 // Entry plus zeros to word 125 (the end of the entry area), one write.
                 let mut w = entry;
                 let tail = (BIN - 2).saturating_sub(j + w.len() - 1);
-                w.extend(std::iter::repeat(0).take(tail));
+                w.extend(std::iter::repeat_n(0, tail));
                 publish = (bin_addr + j as i64 - 1, w);
                 // Info block: znwrit6.f lines 152-210.
                 info = vec![0i32; NINFO + nbw];
@@ -1061,16 +1062,18 @@ impl<'a> Engine<'a> {
                 // names another info block: the native copy (published), or a copy HEC
                 // wrote after the interruption. It is retired as zowrit6.f line 77 retires
                 // a relocated block, after checking that it names the same pathname.
-                if let Found::Yes(ex) = self.lookup(&path)?.found {
-                    if old > 0 && ex.info_addr != old && old + 3 + nbw as i64 <= kfs {
-                        let o = self.io.read_words(old, 3 + nbw)?;
-                        if o[0] == INFO_FLAG
-                            && o[1] != -1
-                            && o[2] as usize == path.len()
-                            && chars(&o[3..3 + nbw], path.len()) == path
-                        {
-                            self.io.write_words(old + 1, &[-1])?;
-                        }
+                if let Found::Yes(ex) = self.lookup(&path)?.found
+                    && old > 0
+                    && ex.info_addr != old
+                    && old + 3 + nbw as i64 <= kfs
+                {
+                    let o = self.io.read_words(old, 3 + nbw)?;
+                    if o[0] == INFO_FLAG
+                        && o[1] != -1
+                        && o[2] as usize == path.len()
+                        && chars(&o[3..3 + nbw], path.len()) == path
+                    {
+                        self.io.write_words(old + 1, &[-1])?;
                     }
                 }
             }
@@ -1547,7 +1550,7 @@ impl<'a> Locked<'a> {
                         reasons: vec![LockReason::PrimaryWrite],
                         readers_undetectable: false,
                         holder_pids: Vec::new(),
-                    }))
+                    }));
                 }
                 Err(lockhold::HoldError::Io(e)) => return Err(e.into()),
             }

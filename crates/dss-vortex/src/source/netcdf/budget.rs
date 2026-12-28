@@ -42,10 +42,10 @@
 //! - an N-bit or scale-offset filter with other filters beside it, and a filter the reader cannot
 //!   bound before another stage.
 
-use super::{decode_error, refused, Limits};
+use super::{Limits, decode_error, refused};
 use crate::error::VortexError;
 use hdf5_reader::btree_v1::collect_btree_v1_leaves_storage;
-use hdf5_reader::btree_v2::{collect_btree_v2_records_storage, BTreeV2Header, BTreeV2Record};
+use hdf5_reader::btree_v2::{BTreeV2Header, BTreeV2Record, collect_btree_v2_records_storage};
 use hdf5_reader::filters::{
     FILTER_DEFLATE, FILTER_FLETCHER32, FILTER_NBIT, FILTER_SCALEOFFSET, FILTER_SHUFFLE,
 };
@@ -1063,7 +1063,7 @@ impl Walker<'_> {
             SharedMessage::SharedInSohm { .. } => {
                 return Err(refuse(
                     "it stores a message in the file's shared-message table".to_string(),
-                ))
+                ));
             }
             SharedMessage::SharedInOhdr {
                 message_type,

@@ -6,8 +6,8 @@
 
 mod dss7_common;
 
-use dss7_common::{build, get_word, set_word, standard_spec, Rec, Rng};
 use dss_core::dss7::{CatalogOptions, Dss7File, InfoCheck};
+use dss7_common::{Rec, Rng, build, get_word, set_word, standard_spec};
 
 fn iters(default: usize) -> usize {
     std::env::var("DSS7_FUZZ_ITERS")

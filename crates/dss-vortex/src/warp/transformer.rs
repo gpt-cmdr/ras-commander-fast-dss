@@ -60,21 +60,13 @@ pub(crate) fn invert_gt(gt: &Gt) -> Option<Gt> {
 /// `std::min`: `b < a ? b : a`, which differs from `f64::min` on NaN and signed zero.
 #[inline]
 pub(crate) fn cpp_min(a: f64, b: f64) -> f64 {
-    if b < a {
-        b
-    } else {
-        a
-    }
+    if b < a { b } else { a }
 }
 
 /// `std::max`: `a < b ? b : a`.
 #[inline]
 pub(crate) fn cpp_max(a: f64, b: f64) -> f64 {
-    if a < b {
-        b
-    } else {
-        a
-    }
+    if a < b { b } else { a }
 }
 
 // ogrct.cpp, "Potentially do longitude wrapping".

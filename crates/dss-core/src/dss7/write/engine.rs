@@ -39,18 +39,18 @@ pub(super) use batch::write_batch;
 pub(super) use location::{plan_location, write_location_planned};
 pub(super) use profile::{plan_profile, write_profile_planned};
 
-use super::block::{self, ih, BlockValues};
-use super::path::{validate_its_pathname, validate_rts_pathname, ItsPathname, RtsPathname};
+use super::block::{self, BlockValues, ih};
+use super::path::{ItsPathname, RtsPathname, validate_its_pathname, validate_rts_pathname};
 use super::{
-    lockhold, overlay, BlockOutcome, BlockReport, ItsInput, RepairReport, RtsInput, RtsValues,
-    WriteError, WriteOptions, WriteReport, WriteStep, NEW_FILE_VERSION, PROGRAM_NAME,
+    BlockOutcome, BlockReport, ItsInput, NEW_FILE_VERSION, PROGRAM_NAME, RepairReport, RtsInput,
+    RtsValues, WriteError, WriteOptions, WriteReport, WriteStep, lockhold, overlay,
 };
 use crate::dss7::compress::Disaggregate;
 use crate::dss7::header::{self, Dss7Header};
-use crate::dss7::info::{self, split_i4, InfoBlock};
+use crate::dss7::info::{self, InfoBlock, split_i4};
 use crate::dss7::interval::{self as iv};
-use crate::dss7::ts::{path_parts, ITD, ITS};
-use crate::dss7::{pathname_hash, status, table_hash, Dss7Error, Dss7File, RecordRef};
+use crate::dss7::ts::{ITD, ITS, path_parts};
+use crate::dss7::{Dss7Error, Dss7File, RecordRef, pathname_hash, status, table_hash};
 use crate::header::{ByteOrder, FileSignature};
 use crate::lock::{self, LockReason, LockRefusal};
 use crate::timeseries::TsValues;
@@ -145,20 +145,12 @@ fn i4toi8(a: i32, b: i32) -> i64 {
 
 /// `numberLongsInInts` (`Utilities/numberLongsInInts.c`).
 fn longs_in_ints(n: i64) -> i64 {
-    if n > 0 {
-        (n - 1) / 2 + 1
-    } else {
-        0
-    }
+    if n > 0 { (n - 1) / 2 + 1 } else { 0 }
 }
 
 /// `numberLongsInBytes` (`Utilities/numberLongsInBytes.c`).
 fn longs_in_bytes(n: usize) -> usize {
-    if n > 0 {
-        (n - 1) / 8 + 1
-    } else {
-        0
-    }
+    if n > 0 { (n - 1) / 8 + 1 } else { 0 }
 }
 
 fn ints_to_words(v: &[i32]) -> Vec<i64> {
@@ -170,8 +162,10 @@ fn ints_to_words(v: &[i32]) -> Vec<i64> {
 fn bytes_to_words(b: &[u8], words: usize) -> Vec<i64> {
     let mut buf = b.to_vec();
     buf.resize(words * 8, 0);
-    buf.chunks_exact(8)
-        .map(|c| i64::from_le_bytes(c.try_into().unwrap_or([0; 8])))
+    buf.as_chunks::<8>()
+        .0
+        .iter()
+        .map(|&c| i64::from_le_bytes(c))
         .collect()
 }
 
@@ -303,13 +297,13 @@ pub(super) fn plan(input: &RtsInput) -> Result<Plan, WriteError> {
     if n > i64::from(i32::MAX) {
         return Err(bad_input("more than 2^31 - 1 values"));
     }
-    if let Some(q) = input.quality {
-        if q.len() as i64 != n {
-            return Err(bad_input(format!(
-                "{} quality values for {n} values",
-                q.len()
-            )));
-        }
+    if let Some(q) = input.quality
+        && q.len() as i64 != n
+    {
+        return Err(bad_input(format!(
+            "{} quality values for {n} values",
+            q.len()
+        )));
     }
     check_text("units", input.units)?;
     check_text("data type", input.data_type)?;
@@ -559,8 +553,10 @@ impl<'a> Engine<'a> {
         f.read_exact(&mut buf)
             .map_err(|_| corrupt(format!("{n} words at {addr} lie past the end of the file")))?;
         Ok(buf
-            .chunks_exact(8)
-            .map(|c| i64::from_le_bytes(c.try_into().unwrap_or([0; 8])))
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .map(|&c| i64::from_le_bytes(c))
             .collect())
     }
 
@@ -595,7 +591,7 @@ impl<'a> Engine<'a> {
         }
         super::write_barrier(self.block_index);
         let mut buf = [0u8; 800];
-        for (slot, x) in buf.chunks_exact_mut(8).zip(&words) {
+        for (slot, x) in buf.as_chunks_mut::<8>().0.iter_mut().zip(&words) {
             slot.copy_from_slice(&x.to_le_bytes());
         }
         let mut f = self.file;
@@ -622,13 +618,14 @@ impl<'a> Engine<'a> {
             return Ok(());
         }
         super::barrier(self.block_index, Some(s));
-        if let Some(f) = self.opts.fault {
-            if f.block == self.block_index && f.step == s {
-                return Err(WriteError::InjectedFault {
-                    block: self.block_index,
-                    step: s,
-                });
-            }
+        if let Some(f) = self.opts.fault
+            && f.block == self.block_index
+            && f.step == s
+        {
+            return Err(WriteError::InjectedFault {
+                block: self.block_index,
+                step: s,
+            });
         }
         Ok(())
     }
@@ -686,7 +683,7 @@ impl<'a> Engine<'a> {
                 return Err(corrupt(format!(
                     "the existing record's info block at word {info_address} is damaged \
                      ({problem})"
-                )))
+                )));
             }
             Err(e) => return Err(e.into()),
         };
@@ -1182,16 +1179,16 @@ impl<'a> Engine<'a> {
     fn reconcile_delete(&mut self, addr: i64) -> Result<(), WriteError> {
         if let Some(path) = self.pending_pathname(addr)? {
             let mut rdr = self.reader()?;
-            if let Ok(Some(r)) = rdr.lookup(&path) {
-                if r.info_address == addr {
-                    self.write_words(addr + info::key::STATUS as i64, &[status::PRIMARY])?;
-                    self.sync()?;
-                    let released = released_words(&r);
-                    let h = &mut self.hdr;
-                    h[k::NUMBER_DELETES] = (h[k::NUMBER_DELETES] - 1).max(0);
-                    h[k::CAT_SORT_DELETES] = (h[k::CAT_SORT_DELETES] - 1).max(0);
-                    h[k::DEAD] = (h[k::DEAD] - released).max(0);
-                }
+            if let Ok(Some(r)) = rdr.lookup(&path)
+                && r.info_address == addr
+            {
+                self.write_words(addr + info::key::STATUS as i64, &[status::PRIMARY])?;
+                self.sync()?;
+                let released = released_words(&r);
+                let h = &mut self.hdr;
+                h[k::NUMBER_DELETES] = (h[k::NUMBER_DELETES] - 1).max(0);
+                h[k::CAT_SORT_DELETES] = (h[k::CAT_SORT_DELETES] - 1).max(0);
+                h[k::DEAD] = (h[k::DEAD] - released).max(0);
             }
         }
         self.rebuild_statistics()?;
@@ -2338,13 +2335,13 @@ pub(super) fn plan_its(input: &ItsInput) -> Result<ItsPlan, WriteError> {
             input.times.len()
         )));
     }
-    if let Some(q) = input.quality {
-        if q.len() != n {
-            return Err(bad_input(format!(
-                "{} quality values for {n} values",
-                q.len()
-            )));
-        }
+    if let Some(q) = input.quality
+        && q.len() != n
+    {
+        return Err(bad_input(format!(
+            "{} quality values for {n} values",
+            q.len()
+        )));
     }
     check_text("units", input.units)?;
     check_text("data type", input.data_type)?;
@@ -2413,7 +2410,7 @@ pub(super) fn plan_its(input: &ItsInput) -> Result<ItsPlan, WriteError> {
                      of seconds overflows HEC's int32 time arrays)",
                 ));
             }
-            if let Some((i, _)) = input.times.iter().enumerate().find(|(_, &t)| t % g != 0) {
+            if let Some((i, _)) = input.times.iter().enumerate().find(|&(_, &t)| t % g != 0) {
                 return Err(bad_input(format!(
                     "time {i} is not a whole multiple of the {g}-second granularity"
                 )));
@@ -2861,7 +2858,7 @@ impl Engine<'_> {
                 return Err(corrupt(format!(
                     "the existing record's info block at word {info_address} is damaged \
                      ({problem})"
-                )))
+                )));
             }
             Err(e) => return Err(e.into()),
         };
@@ -3128,7 +3125,7 @@ impl<'a> Session<'a> {
                         reasons: vec![LockReason::PrimaryWrite],
                         readers_undetectable: false,
                         holder_pids: Vec::new(),
-                    }))
+                    }));
                 }
                 Err(lockhold::HoldError::Io(e)) => return Err(e.into()),
             }
@@ -3229,7 +3226,7 @@ fn record_areas<R: Read + Seek>(f: &mut Dss7File<R>, r: &RecordRef) -> Result<Ar
         let words = longs_in_ints(a.number_ints);
         let b = f.read_words(a.address, words).map_err(|e| e.to_string())?;
         let mut v = Vec::with_capacity(a.number_ints as usize);
-        for c in b.chunks_exact(4) {
+        for c in b.as_chunks::<4>().0 {
             v.push(i32::from_le_bytes([c[0], c[1], c[2], c[3]]));
         }
         v.truncate(a.number_ints as usize);
@@ -3992,15 +3989,15 @@ pub(super) fn value_times(
                  it outside the values a read returns"
             )));
         };
-        if let Some(&prev) = out.last() {
-            if t <= prev {
-                return Err(bad_input(format!(
-                    "a {} series starting here reads back with values {} and {i} at one time, as \
+        if let Some(&prev) = out.last()
+            && t <= prev
+        {
+            return Err(bad_input(format!(
+                "a {} series starting here reads back with values {} and {i} at one time, as \
                      HEC-DSS stores it; start on another day",
-                    p.path.e_part,
-                    i - 1
-                )));
-            }
+                p.path.e_part,
+                i - 1
+            )));
         }
         out.push(t);
     }

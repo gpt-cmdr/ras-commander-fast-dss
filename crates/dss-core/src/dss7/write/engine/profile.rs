@@ -19,10 +19,10 @@
 //! 481-485 never compares the stored depths, and `ztsWriteBlock()` overwrites them.
 
 use super::{
-    bad_input, block, block::ih, corrupt, iv, missing_block, plan, Areas, BlockPlan, Engine, Plan,
-    Prepared, Session,
+    Areas, BlockPlan, Engine, Plan, Prepared, Session, bad_input, block, block::ih, corrupt, iv,
+    missing_block, plan,
 };
-use crate::dss7::ts::{path_parts, MAX_PROFILE_DEPTHS, RTD_PROFILE, RTS_PROFILE};
+use crate::dss7::ts::{MAX_PROFILE_DEPTHS, RTD_PROFILE, RTS_PROFILE, path_parts};
 use crate::dss7::write::profile::{ProfileArrays, ProfileInput};
 use crate::dss7::write::{RtsInput, RtsValues, WriteError, WriteOptions, WriteReport};
 use crate::timeseries::TsValues;
@@ -58,7 +58,7 @@ pub(crate) fn plan_profile(input: &ProfileInput) -> Result<ProfilePlan, WriteErr
     if total == 0 {
         return Err(bad_input("no values"));
     }
-    if total % depths != 0 {
+    if !total.is_multiple_of(depths) {
         return Err(bad_input(format!(
             "{total} values are not a whole number of rows of {depths} depths"
         )));
@@ -77,13 +77,13 @@ pub(crate) fn plan_profile(input: &ProfileInput) -> Result<ProfilePlan, WriteErr
             "{n} rows of {depths} depths are more than a record holds"
         )));
     }
-    if let Some(q) = input.quality {
-        if q.len() != n {
-            return Err(bad_input(format!(
-                "{} quality values for {n} times",
-                q.len()
-            )));
-        }
+    if let Some(q) = input.quality
+        && q.len() != n
+    {
+        return Err(bad_input(format!(
+            "{} quality values for {n} times",
+            q.len()
+        )));
     }
     super::check_text("depth units", input.depth_units)?;
     super::check_text("value units", input.value_units)?;

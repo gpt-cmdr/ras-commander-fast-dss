@@ -14,7 +14,7 @@ use dss_core::dss6::Dss6File;
 use dss_core::dss7::Dss7File;
 use dss_core::grid::Grid;
 use dss_vortex::crs::Envelope;
-use dss_vortex::import::{import_gridded, Bounds, ImportParts, ImportRequest, Selection};
+use dss_vortex::import::{Bounds, ImportParts, ImportRequest, Selection, import_gridded};
 use dss_vortex::warp::{Align, Method};
 use dss_vortex::{Crs, NamedCrs};
 use serde_json::Value;
@@ -121,17 +121,19 @@ fn read_back(path: &Path, version: u8) -> BTreeMap<String, Grid> {
         let file = Dss6File::open(path).unwrap();
         for e in &file.catalog().unwrap().entries {
             let name = String::from_utf8_lossy(&e.pathname).into_owned();
-            assert!(out
-                .insert(name, file.read_grid(&e.pathname).unwrap())
-                .is_none());
+            assert!(
+                out.insert(name, file.read_grid(&e.pathname).unwrap())
+                    .is_none()
+            );
         }
     } else {
         let mut file = Dss7File::open(path).unwrap();
         for e in &file.catalog().unwrap().catalog.entries {
             let name = String::from_utf8_lossy(&e.pathname).into_owned();
-            assert!(out
-                .insert(name, file.read_grid(&e.pathname).unwrap())
-                .is_none());
+            assert!(
+                out.insert(name, file.read_grid(&e.pathname).unwrap())
+                    .is_none()
+            );
         }
     }
     out
@@ -377,9 +379,10 @@ fn a_cell_size_on_a_us_survey_foot_target_follows_align() {
     assert_eq!((grid.nx, grid.ny), (40, 25));
     assert_eq!(grid.cell_size, 3937.0);
     assert_eq!((grid.lower_left_cell_x, grid.lower_left_cell_y), (585, 498));
-    assert!(grid
-        .srs_definition
-        .contains("UNIT[\"US survey foot\",0.304800609601219]"));
+    assert!(
+        grid.srs_definition
+            .contains("UNIT[\"US survey foot\",0.304800609601219]")
+    );
     // Every cell lies inside the source, and they are not one value.
     assert_eq!(grid.data.iter().filter(|c| c.is_finite()).count(), 1000);
     assert!(grid.max_data_value > grid.min_data_value);
@@ -423,9 +426,11 @@ fn the_comparison_fails_on_each_field_and_on_one_cell_bit() {
         let found = differences(&wanted, &changed, false);
         assert!(found.iter().any(|p| p.contains(key)), "{key}: {found:?}");
     }
-    assert!(differences(&wanted[1..], &got, false)
-        .iter()
-        .any(|p| p.starts_with("extra here")));
+    assert!(
+        differences(&wanted[1..], &got, false)
+            .iter()
+            .any(|p| p.starts_with("extra here"))
+    );
     assert!(!differences(&[], &got, false).is_empty());
     assert!(!differences(&wanted, &BTreeMap::new(), false).is_empty());
     // Another case's records are not this one's.

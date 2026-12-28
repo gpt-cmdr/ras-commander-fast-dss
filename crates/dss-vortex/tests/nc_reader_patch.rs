@@ -10,8 +10,8 @@ use hdf5_reader::storage::{BytesStorage, Storage, StorageBuffer};
 use netcdf_reader::{NcFile, NcSliceInfo};
 use std::fs;
 use std::path::Path;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// A storage that charges to a limit and counts the work it is told of.
 struct Counted {
@@ -344,9 +344,11 @@ fn a_group_linked_below_itself_is_an_error_on_a_small_stack() {
             assert!(error.to_string().contains("group"), "{error}");
             let started = std::time::Instant::now();
             // 2^40 visits as written. The limit on visits ends it.
-            assert!(NcFile::from_bytes(&nc_raw::group_doubled(40))
-                .and_then(|f| f.root_group().map(|_| ()))
-                .is_err());
+            assert!(
+                NcFile::from_bytes(&nc_raw::group_doubled(40))
+                    .and_then(|f| f.root_group().map(|_| ()))
+                    .is_err()
+            );
             assert!(started.elapsed().as_secs() < 120, "{:?}", started.elapsed());
         })
         .unwrap()

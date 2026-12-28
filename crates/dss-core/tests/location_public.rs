@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use dss_core::dss6::Dss6File;
 use dss_core::dss7::{Dss7File, LocationError};
-use dss_core::location::{is_location_pathname, LOCATION};
+use dss_core::location::{LOCATION, is_location_pathname};
 use dss_core::{
     CoordinateSystem, HorizontalDatum, HorizontalUnits, Location, LocationSource, VerticalDatum,
     VerticalUnits,
@@ -137,10 +137,11 @@ fn associated_location_uses_a_and_b_parts() {
         .unwrap();
     assert_eq!(any_d.location, ts.location);
     assert_eq!(pd.location, ts.location);
-    assert!(f
-        .read_associated_location(b"/P15 SYNTH/NO LOCATION/FLOW/01Jan2020/1Hour/P15/")
-        .unwrap()
-        .is_none());
+    assert!(
+        f.read_associated_location(b"/P15 SYNTH/NO LOCATION/FLOW/01Jan2020/1Hour/P15/")
+            .unwrap()
+            .is_none()
+    );
     assert!(matches!(
         f.read_associated_location(b"no slashes"),
         Err(LocationError::BadPathname { .. })
@@ -188,13 +189,13 @@ fn dss6_ts_header_coordinates() {
     let cat = f.catalog().unwrap();
     let mut with = 0;
     for e in cat.live() {
-        if (100..200).contains(&e.record_type) {
-            if let Ok(r) = f.read_ts_record(&e.pathname) {
-                with += usize::from(
-                    Location::from_dss6_ts(&r.pathname, r.coordinates, r.coordinate_descriptors)
-                        .is_some(),
-                );
-            }
+        if (100..200).contains(&e.record_type)
+            && let Ok(r) = f.read_ts_record(&e.pathname)
+        {
+            with += usize::from(
+                Location::from_dss6_ts(&r.pathname, r.coordinates, r.coordinate_descriptors)
+                    .is_some(),
+            );
         }
     }
     assert_eq!(with, 149);

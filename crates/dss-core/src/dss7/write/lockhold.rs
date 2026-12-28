@@ -66,7 +66,7 @@ mod sys {
 mod sys {
     use super::*;
     use nix::errno::Errno;
-    use nix::fcntl::{fcntl, FcntlArg};
+    use nix::fcntl::{FcntlArg, fcntl};
     use nix::libc;
 
     fn set(file: &File, byte: u64, len: u64, kind: libc::c_short) -> Result<(), Errno> {

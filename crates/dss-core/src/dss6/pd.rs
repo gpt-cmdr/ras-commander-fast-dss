@@ -29,7 +29,7 @@ use super::lookup::Dss6Record;
 use super::source::byte_offset_word;
 use super::{Dss6Error, Dss6File, Dss6Info, ReadAt};
 use crate::catalog::CatalogEntry;
-use crate::paireddata::{PairedData, PdValues, PD, PDD};
+use crate::paireddata::{PD, PDD, PairedData, PdValues};
 use std::fmt;
 
 /// `NGBUFF` (`heclib_f/src/headers/zdssbf.h` line 5): internal-header words HEC reads.
@@ -318,7 +318,9 @@ impl<S: ReadAt> Dss6File<S> {
         } else {
             // In a little-endian file a REAL*8 is its two words in order (dss6.md §1.4).
             let v: Vec<f64> = data
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|p| f64_from_words(p[0], p[1]))
                 .collect();
             (
@@ -383,10 +385,12 @@ mod tests {
 
     fn words(s: &[u8]) -> Vec<i32> {
         let mut b = s.to_vec();
-        while b.len() % 4 != 0 {
+        while !b.len().is_multiple_of(4) {
             b.push(b' ');
         }
-        b.chunks_exact(4)
+        b.as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect()
     }

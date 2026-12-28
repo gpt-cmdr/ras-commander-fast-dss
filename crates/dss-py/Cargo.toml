@@ -34,3 +34,6 @@ vortex = ["dep:dss-vortex"]
 # Export `_set_publish_faults` for the Python fault tests. Only the CI
 # test wheel is built with it (`maturin build --features test-hooks`); release wheels never.
 test-hooks = ["dss-core/test-hooks"]
+
+[lints]
+workspace = true

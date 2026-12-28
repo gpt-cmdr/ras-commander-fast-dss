@@ -707,7 +707,7 @@ pub fn record_meaning(
             return Err(VortexError::Refused {
                 what: format!("units {source_units:?} of {short}"),
                 reason: "no reviewed DSS string for them; state units= to label the record".into(),
-            })
+            });
         }
     };
     let (derived, c_part_source) = c_part(short, description, file_name);

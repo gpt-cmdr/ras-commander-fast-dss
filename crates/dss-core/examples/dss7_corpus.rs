@@ -10,12 +10,12 @@
 //!
 //! Files are opened read-only through `Dss7File::open`; nothing is written to them.
 
-use dss_core::dss7::{CatalogOptions, ChainState, Dss7File, InfoCheck};
 use dss_core::AnomalyKind;
+use dss_core::dss7::{CatalogOptions, ChainState, Dss7File, InfoCheck};
 use std::collections::BTreeMap;
 use std::io::Write;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 fn json_str(s: &str) -> String {
@@ -58,7 +58,7 @@ fn stats_one(id: &str, path: &str, info: Option<usize>) -> String {
                 json_str(id),
                 json_str(&e.to_string()),
                 t0.elapsed().as_secs_f64()
-            )
+            );
         }
     };
     let opts = CatalogOptions {
@@ -85,7 +85,7 @@ fn stats_one(id: &str, path: &str, info: Option<usize>) -> String {
                 json_str(id),
                 json_str(&e.to_string()),
                 t0.elapsed().as_secs_f64()
-            )
+            );
         }
     };
     let mut kinds: BTreeMap<&str, u64> = BTreeMap::new();
@@ -248,17 +248,19 @@ fn main() {
             let next = AtomicUsize::new(0);
             std::thread::scope(|sc| {
                 for _ in 0..threads {
-                    sc.spawn(|| loop {
-                        let k = next.fetch_add(1, Ordering::SeqCst);
-                        let Some((id, path)) = items.get(k) else {
-                            break;
-                        };
-                        let line = stats_one(id, path, info);
-                        let mut o = out.lock().unwrap();
-                        writeln!(o, "{line}").unwrap();
-                        o.flush().unwrap();
-                        if k % 100 == 0 {
-                            eprintln!("{k}/{}", items.len());
+                    sc.spawn(|| {
+                        loop {
+                            let k = next.fetch_add(1, Ordering::SeqCst);
+                            let Some((id, path)) = items.get(k) else {
+                                break;
+                            };
+                            let line = stats_one(id, path, info);
+                            let mut o = out.lock().unwrap();
+                            writeln!(o, "{line}").unwrap();
+                            o.flush().unwrap();
+                            if k.is_multiple_of(100) {
+                                eprintln!("{k}/{}", items.len());
+                            }
                         }
                     });
                 }

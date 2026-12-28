@@ -307,10 +307,8 @@ impl Parser<'_> {
         // Digits, a sign, a point and an exponent letter: ASCII.
         let text = std::str::from_utf8(&self.bytes[start..self.at])
             .map_err(|_| self.fail("not a number"))?;
-        if integer {
-            if let Ok(value) = text.parse::<i64>() {
-                return Ok(Json::Int(value));
-            }
+        if integer && let Ok(value) = text.parse::<i64>() {
+            return Ok(Json::Int(value));
         }
         // Rust's parse is correctly rounded, as Python's `float` is.
         text.parse::<f64>()

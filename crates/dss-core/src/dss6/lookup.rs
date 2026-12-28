@@ -5,10 +5,10 @@
 //! scan); `heclib_f/src/zrdinf6.f:ZRDINF6` lines 56-62 (info block cross-check).
 
 use super::hash::{hash_path, normalize_pathname, zhash6};
-use super::info::{path_words, unpack_chars, Dss6Info};
+use super::info::{Dss6Info, path_words, unpack_chars};
 use super::pathname::pseudo_to_stored;
 use super::walk::Dss6BinEntry;
-use super::{Dss6Error, Dss6File, ReadAt, MAX_PATHNAME, NLBIN, NPERM};
+use super::{Dss6Error, Dss6File, MAX_PATHNAME, NLBIN, NPERM, ReadAt};
 
 /// A record found by [`Dss6File::lookup`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,10 +30,9 @@ impl<S: ReadAt> Dss6File<S> {
             .windows(2)
             .position(|w| w == b"/~")
             .is_some_and(|i| i + 1 > 5)
+            && let Some((stored, _)) = pseudo_to_stored(&path)
         {
-            if let Some((stored, _)) = pseudo_to_stored(&path) {
-                path = stored;
-            }
+            path = stored;
         }
         let npath = path.len();
         // zcheck6.f lines 57-64: the entry must fit in a bin.

@@ -6,12 +6,12 @@
 mod common;
 
 use common::dataset_key;
-use common::routes::{open_mode, route_digest, MAX_BLOCKS, MAX_CELLS, ROUTE_FIXTURES};
+use common::routes::{MAX_BLOCKS, MAX_CELLS, ROUTE_FIXTURES, open_mode, route_digest};
 use dss_core::dss6::{self, Dss6File};
 use dss_core::dss7::{self, CatalogOptions, Dss7File, RecordRef, TsReadOptions, TsWindow};
 use dss_core::location::LOCATION;
 use dss_core::{GridReadOptions, Location, TimeSeries, TsValues};
-use dss_wasm::reader::{index_arg, lossy, DssBuffer, ErrorKind, LocationData, ProfileData};
+use dss_wasm::reader::{DssBuffer, ErrorKind, LocationData, ProfileData, index_arg, lossy};
 use std::fs::File;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
@@ -180,11 +180,9 @@ fn compare_v7(path: &Path, bytes: &[u8], recover: bool, t: &mut Tally) {
                     (n, w) => panic!("{path:?} {p}: {:?} vs {:?}", n.err(), w.err()),
                 }
                 // Recovery mode reads the copy the recovery catalog selects.
-                if recover {
-                    if let (Ok(n), Ok(w)) = (f.read_ts_record(&rec), b.read_record(&p)) {
-                        assert!(same_ts(&n.ts, &w.ts), "{path:?} {p} recovered record");
-                        t.recovered_reads += 1;
-                    }
+                if recover && let (Ok(n), Ok(w)) = (f.read_ts_record(&rec), b.read_record(&p)) {
+                    assert!(same_ts(&n.ts, &w.ts), "{path:?} {p} recovered record");
+                    t.recovered_reads += 1;
                 }
                 if !dataset_key(&p).is_some_and(|k| seen.insert(k)) {
                     continue;
@@ -240,11 +238,12 @@ fn compare_v7(path: &Path, bytes: &[u8], recover: bool, t: &mut Tally) {
                 let o = GridReadOptions::default();
                 if let (Ok(n), Ok(w)) = (f.read_grid_record_with(&rec, &o), b.read_grid(&p, &o)) {
                     assert_eq!(n.data.len(), w.grid.data.len());
-                    assert!(n
-                        .data
-                        .iter()
-                        .zip(&w.grid.data)
-                        .all(|(x, y)| x.to_bits() == y.to_bits()));
+                    assert!(
+                        n.data
+                            .iter()
+                            .zip(&w.grid.data)
+                            .all(|(x, y)| x.to_bits() == y.to_bits())
+                    );
                     t.recovered_reads += 1;
                 }
             }
@@ -449,10 +448,11 @@ fn dss6_associated_location_falls_back_to_the_dataset() {
     let cat = b.catalog().unwrap();
     let mut groups: std::collections::BTreeMap<String, Vec<String>> = Default::default();
     for i in 0..cat.len() {
-        if cat.status[i] == "live" && (100..120).contains(&cat.record_type[i]) {
-            if let Some(k) = dataset_key(&cat.pathname[i]) {
-                groups.entry(k).or_default().push(cat.pathname[i].clone());
-            }
+        if cat.status[i] == "live"
+            && (100..120).contains(&cat.record_type[i])
+            && let Some(k) = dataset_key(&cat.pathname[i])
+        {
+            groups.entry(k).or_default().push(cat.pathname[i].clone());
         }
     }
     assert!(!groups.is_empty());
@@ -508,10 +508,11 @@ fn location_refusals_are_typed() {
         ErrorKind::NotFound
     );
     // No location record for these parts: `None`; the data record need not exist.
-    assert!(b
-        .read_associated_location("/NO/SUCH/FLOW//1HOUR/X/")
-        .unwrap()
-        .is_none());
+    assert!(
+        b.read_associated_location("/NO/SUCH/FLOW//1HOUR/X/")
+            .unwrap()
+            .is_none()
+    );
     assert_eq!(
         b.read_associated_location("nonsense").unwrap_err().kind,
         ErrorKind::NotFound
@@ -671,15 +672,16 @@ fn profile_limits_refuse_before_reading() {
     assert_eq!(e.kind, ErrorKind::InvalidArgument, "{e}");
 
     // The limits are upper estimates: the exact cell count plus the two margin rows reads.
-    assert!(b
-        .read_profile(
+    assert!(
+        b.read_profile(
             &dataset,
             None,
             false,
             MAX_BLOCKS,
             (rows + 2 + 744 * 2) * cols
         )
-        .is_ok());
+        .is_ok()
+    );
 }
 
 /// Hostile sizes never reach `dss-core`'s assembly: a header claiming 90,000 depths (within
@@ -793,9 +795,10 @@ fn patched_kbin_dates_cannot_expand_a_dataset() {
         .read_dataset(&p, Some((s, s + 36_500 * day)), false)
         .unwrap_err();
     assert!(e.message.contains("maxRows"), "{e}");
-    assert!(b
-        .read_dataset_limited(&p, Some((s, s + day)), false, MAX_BLOCKS, 1_500)
-        .is_ok());
+    assert!(
+        b.read_dataset_limited(&p, Some((s, s + day)), false, MAX_BLOCKS, 1_500)
+            .is_ok()
+    );
 }
 
 /// DSS6: regular datasets also get a row per period between stored blocks (`zrrtsi.f`), and
@@ -919,7 +922,14 @@ fn recorded_route_digests_hold_on_host() {
             if print {
                 println!(
                     "    (\"{name}\", {recover}, RouteDigest {{ entries: {}, at_records: {}, profiles: {}, locations: {}, associated: {}, errors: {}, values: {}, hash: 0x{:016x} }}),",
-                    d.entries, d.at_records, d.profiles, d.locations, d.associated, d.errors, d.values, d.hash
+                    d.entries,
+                    d.at_records,
+                    d.profiles,
+                    d.locations,
+                    d.associated,
+                    d.errors,
+                    d.values,
+                    d.hash
                 );
             }
             let want = common::expected_routes::EXPECTED

@@ -4,9 +4,10 @@
 
 #![allow(clippy::result_large_err)] // `ImportError`: see `import.rs`.
 use dss_core::dss6::Dss6File;
-use dss_core::dss7::write::{FaultPoint, WriteStep};
 use dss_core::dss7::Dss7File;
+use dss_core::dss7::write::{FaultPoint, WriteStep};
 use dss_core::grid::Grid;
+use dss_vortex::VortexError;
 use dss_vortex::crs::Envelope;
 use dss_vortex::frame::{
     Crs, DataType, FrameTime, GeoTransform, GridFrame, GridFrameParts, NamedCrs, RowOrder,
@@ -16,7 +17,6 @@ use dss_vortex::import::{
     ImportRequest, Selection, SourceGridDef, SourceProvider, StepMeta,
 };
 use dss_vortex::warp::{Align, Method};
-use dss_vortex::VortexError;
 use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::fs;
@@ -127,10 +127,10 @@ impl GridSource for &Memory {
     fn grid(&self, _: &str, _: usize) -> Result<SourceGridDef, VortexError> {
         let calls = self.grid_calls.get();
         self.grid_calls.set(calls + 1);
-        if let Some(stated) = &self.stated_grid {
-            if self.grid_changes_after.is_none_or(|after| calls >= after) {
-                return Ok(stated.clone());
-            }
+        if let Some(stated) = &self.stated_grid
+            && self.grid_changes_after.is_none_or(|after| calls >= after)
+        {
+            return Ok(stated.clone());
         }
         Ok(SourceGridDef {
             nx: self.nx,
@@ -645,10 +645,12 @@ fn limits_refuse_before_any_cell_is_decoded() {
     // Records.
     let mut r = request(&out);
     r.limits.max_records = 1;
-    assert!(run(&[&m], &r)
-        .unwrap_err()
-        .to_string()
-        .contains("limit of 1 records"));
+    assert!(
+        run(&[&m], &r)
+            .unwrap_err()
+            .to_string()
+            .contains("limit of 1 records")
+    );
     // Source cells, on any source.
     let mut r = request(&out);
     r.limits.max_source_cells = NX * NY - 1;
@@ -656,10 +658,12 @@ fn limits_refuse_before_any_cell_is_decoded() {
     // Destination cells, unwarped.
     let mut r = request(&out);
     r.limits.max_destination_cells = (NX * NY - 1) as u64;
-    assert!(run(&[&m], &r)
-        .unwrap_err()
-        .to_string()
-        .contains("writer's limit"));
+    assert!(
+        run(&[&m], &r)
+            .unwrap_err()
+            .to_string()
+            .contains("writer's limit")
+    );
     // Destination cells, warped: a whole-US request at 1 m.
     let mut r = request(&out);
     r.target = Some(Crs::Named(NamedCrs::Shg));
@@ -729,10 +733,12 @@ fn a_time_with_seconds_and_an_unsnapped_origin_are_refused() {
         start: (JUNE15, 3630),
         end: (JUNE15, 7230),
     }]);
-    assert!(import_arrays(&seconds, &r)
-        .unwrap_err()
-        .to_string()
-        .contains("whole minute"));
+    assert!(
+        import_arrays(&seconds, &r)
+            .unwrap_err()
+            .to_string()
+            .contains("whole minute")
+    );
     let mut unsnapped = arrays(vec![hour(0)]);
     unsnapped.transform = GeoTransform::axis_aligned(2500.0, 2000.0, 8000.0, -2000.0);
     let e = import_arrays(&unsnapped, &r).unwrap_err().to_string();

@@ -25,10 +25,12 @@ pub fn fixture(name: &str) -> PathBuf {
 /// Pack bytes into little-endian int32s, NUL padded.
 pub fn ints(b: &[u8]) -> Vec<i32> {
     let mut b = b.to_vec();
-    while b.len() % 4 != 0 {
+    while !b.len().is_multiple_of(4) {
         b.push(0);
     }
-    b.chunks_exact(4)
+    b.as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect()
 }
@@ -116,7 +118,7 @@ fn append(buf: &mut Vec<u8>, eof: &mut i64, v: &[i32]) -> i64 {
 
 /// Build a DSS7 file with these PD (or other) records and payloads.
 pub fn dss7_file(recs: &[(&str, i32, Option<Pd7>)]) -> Vec<u8> {
-    use dss7_common::{build, Rec, Spec};
+    use dss7_common::{Rec, Spec, build};
     let spec = Spec {
         recs: recs.iter().map(|(p, t, _)| Rec::live(p, *t)).collect(),
         ..Spec::default()
@@ -195,7 +197,7 @@ pub fn standard_dss7() -> Vec<u8> {
 /// A standard synthetic DSS6 PD file: float with short labels, double with long labels,
 /// plus a time-series record.
 pub fn standard_dss6() -> Vec<u8> {
-    use dss6_ts_support::{f32w, f64w, text, ts_file, Payload, Rec};
+    use dss6_ts_support::{Payload, Rec, f32w, f64w, text, ts_file};
     let recs = [
         Rec::live("/A/B/STAGE-FLOW///SHORT/", 200),
         Rec::live("/A/B/ELEV-STOR///LONG/", 205),

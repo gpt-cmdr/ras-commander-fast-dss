@@ -32,7 +32,7 @@ use crate::units::{CPartSource, Conversion, RecordMeaning, Variable};
 use crate::warp::Align;
 use dss_core::dss7::write::{AlbersParameters, GridProjection, SpecifiedReference};
 use dss_core::dss7::write::{FaultPoint, SyncMode, WriteError, WriteOptions};
-use dss_core::grid_write::{self, GridCompression, GridInput, GRID_NODATA};
+use dss_core::grid_write::{self, GRID_NODATA, GridCompression, GridInput};
 use std::path::Path;
 
 /// `GridInfo` subclass a frame becomes, from `DssUtil.getGridInfo`.
@@ -260,11 +260,7 @@ pub fn plan_record(
 /// `Math.round`: floor of `x + 1/2`, without the rounding that sum could add.
 fn java_round(x: f64) -> f64 {
     let floor = x.floor();
-    if x - floor >= 0.5 {
-        floor + 1.0
-    } else {
-        floor
-    }
+    if x - floor >= 0.5 { floor + 1.0 } else { floor }
 }
 
 /// Cell size and lower-left cell, from `getGridInfo`.

@@ -7,8 +7,8 @@
 
 mod dss6_support;
 
-use dss6_support::{build, mixed_records, Opts};
 use dss_core::dss6::{CatalogOptions, Dss6File, InfoCheck};
+use dss6_support::{Opts, build, mixed_records};
 use std::path::PathBuf;
 
 /// Small deterministic generator (SplitMix64).

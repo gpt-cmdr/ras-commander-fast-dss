@@ -4,12 +4,12 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use dss_core::dss7::{Dss7File, RecordRef};
-use dss_wasm::reader::{lossy, DssBuffer, ErrorKind, DEFAULT_MAX_PROFILE_CELLS};
+use dss_wasm::reader::{DEFAULT_MAX_PROFILE_CELLS, DssBuffer, ErrorKind, lossy};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::io::Cursor;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 struct Meter;
 static LARGEST: AtomicUsize = AtomicUsize::new(0);
@@ -20,14 +20,17 @@ static SERIAL: Mutex<()> = Mutex::new(());
 unsafe impl GlobalAlloc for Meter {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         LARGEST.fetch_max(l.size(), Ordering::Relaxed);
-        System.alloc(l)
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
+        unsafe { System.alloc(l) }
     }
     unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
-        System.dealloc(p, l)
+        // SAFETY: caller guarantees `p` was allocated with `l` via this allocator.
+        unsafe { System.dealloc(p, l) }
     }
     unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
         LARGEST.fetch_max(n, Ordering::Relaxed);
-        System.realloc(p, l, n)
+        // SAFETY: caller guarantees `p` was allocated with `l` via this allocator and `n` is valid.
+        unsafe { System.realloc(p, l, n) }
     }
 }
 
@@ -256,9 +259,11 @@ fn irregular_quality_counts_against_the_limit() {
     let mut clean = DssBuffer::new(bytes.clone()).unwrap();
     let rows = clean.read_dataset(&p, None, false).unwrap().ts.times.len() as u64;
     assert!(rows > 0);
-    assert!(clean
-        .read_dataset_limited(&p, None, false, BLOCKS, rows)
-        .is_ok());
+    assert!(
+        clean
+            .read_dataset_limited(&p, None, false, BLOCKS, rows)
+            .is_ok()
+    );
     for r in &recs {
         set_header(&mut bytes, r, 11, 64);
     }

@@ -12,13 +12,13 @@
 
 use dss_core::dss7::Dss7File;
 use dss_core::grid::Grid;
-use dss_vortex::crs::{DatumPolicy, Envelope};
-use dss_vortex::grid_tools::{calculate, clip, ClipBounds, ClipRequest, Operation, OutputOptions};
-use dss_vortex::sink_dss::Parts;
-use dss_vortex::temporal::{resample_times, shift_times, Rule, TemporalRequest};
-use dss_vortex::warp::Align;
-use dss_vortex::zonal::{self, Compat, ZonalRequest, ZoneLimits, MISSING};
 use dss_vortex::Crs;
+use dss_vortex::crs::{DatumPolicy, Envelope};
+use dss_vortex::grid_tools::{ClipBounds, ClipRequest, Operation, OutputOptions, calculate, clip};
+use dss_vortex::sink_dss::Parts;
+use dss_vortex::temporal::{Rule, TemporalRequest, resample_times, shift_times};
+use dss_vortex::warp::Align;
+use dss_vortex::zonal::{self, Compat, MISSING, ZonalRequest, ZoneLimits};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::fs;
@@ -60,9 +60,10 @@ fn read(path: &Path) -> BTreeMap<String, Grid> {
     let mut out = BTreeMap::new();
     for e in &file.catalog().unwrap().catalog.entries {
         let name = String::from_utf8_lossy(&e.pathname).into_owned();
-        assert!(out
-            .insert(name, file.read_grid(&e.pathname).unwrap())
-            .is_none());
+        assert!(
+            out.insert(name, file.read_grid(&e.pathname).unwrap())
+                .is_none()
+        );
     }
     out
 }
@@ -387,10 +388,12 @@ fn the_time_tools_store_what_vortex_stores_on_a_utm_grid() {
         // Vortex's text is GDAL's wording of the input's, which this engine keeps as it is.
         let r = &case["records"][0];
         assert_ne!(r["srs_definition"], r["engine_srs_definition"]);
-        assert!(r["engine_srs_definition"]
-            .as_str()
-            .unwrap()
-            .contains("PARAMETER[\"central_meridian\",-117]"));
+        assert!(
+            r["engine_srs_definition"]
+                .as_str()
+                .unwrap()
+                .contains("PARAMETER[\"central_meridian\",-117]")
+        );
     }
 }
 

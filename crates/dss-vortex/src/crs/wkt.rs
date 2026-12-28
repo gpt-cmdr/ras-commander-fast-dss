@@ -194,10 +194,10 @@ fn shape(node: &Node, values: usize, children: &[(&str, usize, usize)]) -> Resul
         )));
     }
     for arg in &node.args {
-        if let Arg::Node(n) = arg {
-            if !children.iter().any(|c| n.name.eq_ignore_ascii_case(c.0)) {
-                return Err(unsupported(format!("WKT {} in {}", n.name, node.name)));
-            }
+        if let Arg::Node(n) = arg
+            && !children.iter().any(|c| n.name.eq_ignore_ascii_case(c.0))
+        {
+            return Err(unsupported(format!("WKT {} in {}", n.name, node.name)));
         }
     }
     for (name, min, max) in children {
@@ -425,12 +425,11 @@ fn geogcs_shape(geog: &Node) -> Result<(), VortexError> {
             ("EXTENSION", 0, 1),
         ],
     )?;
-    if let Some(shift) = datum.child("TOWGS84") {
-        if !matches!(shift.args.len(), 3 | 7)
-            || (0..shift.args.len()).any(|i| shift.num(i).is_none())
-        {
-            return Err(malformed("TOWGS84 takes 3 or 7 numbers"));
-        }
+    if let Some(shift) = datum.child("TOWGS84")
+        && (!matches!(shift.args.len(), 3 | 7)
+            || (0..shift.args.len()).any(|i| shift.num(i).is_none()))
+    {
+        return Err(malformed("TOWGS84 takes 3 or 7 numbers"));
     }
     two_texts(datum, "EXTENSION")?;
     two_texts(datum, "AUTHORITY")?;
@@ -975,11 +974,7 @@ fn fmt_g(v: f64, significant: usize) -> String {
             format!("{head}.{tail}")
         }
     };
-    if negative {
-        format!("-{body}")
-    } else {
-        body
-    }
+    if negative { format!("-{body}") } else { body }
 }
 
 /// An Albers angle as Vortex's records word it, from the record's `f32`. PROJ keeps an angle in degrees
@@ -1037,7 +1032,9 @@ impl CrsDef {
             } => {
                 "    UNIT[\"Meter\",1],\n    AXIS[\"Easting\",NORTH],\n    AXIS[\"Northing\",NORTH]]"
             }
-            _ => "    UNIT[\"Meter\",1],\n    AXIS[\"Easting\",EAST],\n    AXIS[\"Northing\",NORTH]]",
+            _ => {
+                "    UNIT[\"Meter\",1],\n    AXIS[\"Easting\",EAST],\n    AXIS[\"Northing\",NORTH]]"
+            }
         };
         let f = fmt_g15;
         let p = |n: &str, v: f64| format!("    PARAMETER[\"{n}\",{}],\n", f(v));

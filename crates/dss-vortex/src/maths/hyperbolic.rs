@@ -242,11 +242,7 @@ pub fn sinh(x: f64) -> f64 {
         let e = super::log_pow::exp(y);
         (e - 1.0 / e) * 0.5
     };
-    if ux & SIGN != 0 {
-        -z
-    } else {
-        z
-    }
+    if ux & SIGN != 0 { -z } else { z }
 }
 
 /// Inverse hyperbolic sine. Matches the reference for `|x| < 2^54` and from `2^60`.
@@ -272,9 +268,5 @@ pub fn asinh(x: f64) -> f64 {
             log(u) - ((u - 1.0) - v) / u
         }
     };
-    if ux & SIGN != 0 {
-        -w
-    } else {
-        w
-    }
+    if ux & SIGN != 0 { -w } else { w }
 }

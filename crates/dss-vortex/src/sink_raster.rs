@@ -26,8 +26,8 @@ use crate::crs::CrsDef;
 use crate::error::VortexError;
 use crate::frame::{Crs, GeoTransform, GridFrame, RowOrder};
 use crate::source::raster::geokeys;
-use crate::source::raster::{alloc_zeroed, applied_sidecar, CrsStatus, RasterFile};
-use crate::source::raster::{format_g20, write_g20, NumberText};
+use crate::source::raster::{CrsStatus, RasterFile, alloc_zeroed, applied_sidecar};
+use crate::source::raster::{NumberText, format_g20, write_g20};
 use encoder::Value;
 use std::fs::File;
 use std::io::{BufWriter, Seek, Write};
@@ -243,10 +243,10 @@ impl Drop for TempFile {
 /// `MoveFileEx` there is not made durable by this crate.
 fn sync_parent(target: &Path) {
     #[cfg(unix)]
-    if let Some(parent) = target.parent() {
-        if let Ok(dir) = File::open(parent) {
-            let _ = dir.sync_all();
-        }
+    if let Some(parent) = target.parent()
+        && let Ok(dir) = File::open(parent)
+    {
+        let _ = dir.sync_all();
     }
     #[cfg(not(unix))]
     let _ = target;
@@ -898,7 +898,7 @@ pub fn write_asc_with_faults(
                 false,
                 fault,
                 e,
-            ))
+            ));
         }
     };
     let mut new_prj_in_place = false;

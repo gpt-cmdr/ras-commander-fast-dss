@@ -4,8 +4,8 @@
 
 mod zarr_support;
 
-use dss_vortex::source::zarr::{Window, ZarrStore};
 use dss_vortex::VortexError;
+use dss_vortex::source::zarr::{Window, ZarrStore};
 use serde_json::Value;
 use std::fs;
 use zarr_support::*;
@@ -309,9 +309,11 @@ fn the_manifest_names_every_fixture_file() {
         1,
     );
     assert!(manifest_differences(&flipped)[0].contains("differ from the manifest"));
-    assert!(manifest_differences("")
-        .iter()
-        .any(|d| d.contains("lists nothing")));
+    assert!(
+        manifest_differences("")
+            .iter()
+            .any(|d| d.contains("lists nothing"))
+    );
 }
 
 /// Metadata is text, and Git must not rewrite its line ends: the manifest's hashes are of LF files.

@@ -2,7 +2,7 @@
 //! `ComputeSourceWindowStartingFromSource` and `CollectChunkListInternal`
 //! (`alg/gdalwarpoperation.cpp`, GDAL 3.2.1).
 
-use super::transformer::{cpp_max, cpp_min, Direction, GenImg};
+use super::transformer::{Direction, GenImg, cpp_max, cpp_min};
 use super::{Method, WorkingType};
 
 /// `GDALWarpOptions::dfWarpMemoryLimit` as `gdalwarp_lib.cpp` leaves it.

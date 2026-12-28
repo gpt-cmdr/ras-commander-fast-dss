@@ -18,7 +18,7 @@
 
 use super::engine::Areas;
 use crate::grid_write::{
-    self as gw, GridCompression, GridInput, GridPlan, GridProjection, GRID_NODATA,
+    self as gw, GRID_NODATA, GridCompression, GridInput, GridPlan, GridProjection,
 };
 
 /// Ints of a byte string packed as heclib's `charInt` does (little-endian, zero filled).

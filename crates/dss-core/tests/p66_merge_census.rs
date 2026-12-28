@@ -28,12 +28,12 @@ use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 
-use dss_core::dss6::write::{check_file6, write_rts6};
+use dss_core::TsValues;
 use dss_core::dss6::Dss6File;
+use dss_core::dss6::write::{check_file6, write_rts6};
 use dss_core::dss7::write::{
     BlockOutcome, RtsInput, RtsValues, SyncMode, WriteError, WriteOptions,
 };
-use dss_core::TsValues;
 
 fn category(e: &WriteError) -> String {
     let s = e.to_string();

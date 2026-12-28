@@ -532,7 +532,7 @@ pub(crate) fn tar_entries(data: &[u8]) -> Result<Vec<TarEntry>, VortexError> {
                 return Err(refused(
                     format!("tar member {name}"),
                     format!("type '{}' is not a regular file or folder", other as char),
-                ))
+                ));
             }
         }
         let padded = size.div_ceil(BLOCK) * BLOCK;

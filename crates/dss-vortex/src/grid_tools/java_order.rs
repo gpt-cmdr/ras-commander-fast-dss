@@ -108,9 +108,11 @@ mod tests {
                 .iter()
                 .map(|name| names.iter().position(|x| x == name).unwrap())
                 .collect();
-            assert!(recorded
-                .lines()
-                .any(|line| line == format!("n={n} {indices:?}")));
+            assert!(
+                recorded
+                    .lines()
+                    .any(|line| line == format!("n={n} {indices:?}"))
+            );
         }
     }
 
@@ -210,11 +212,7 @@ mod tests {
                         1 => u32::from(PATH[below(PATH.len() as u64)]),
                         2 => {
                             let v = below(0x10000 - 0x800) as u32;
-                            if v >= 0xD800 {
-                                v + 0x800
-                            } else {
-                                v
-                            }
+                            if v >= 0xD800 { v + 0x800 } else { v }
                         }
                         _ => 0x10000 + below(0x10_0000) as u32,
                     };

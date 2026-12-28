@@ -6,7 +6,7 @@
 
 mod pd_support;
 
-use dss_core::dss6::{word_byte_offset, CatalogOptions, Dss6File, InfoCheck};
+use dss_core::dss6::{CatalogOptions, Dss6File, InfoCheck, word_byte_offset};
 use dss_core::dss7::Dss7File;
 use pd_support::dss7_common::Rng;
 use pd_support::{fixture, standard_dss6, standard_dss7};

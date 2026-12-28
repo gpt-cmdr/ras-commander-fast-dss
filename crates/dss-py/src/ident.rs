@@ -39,16 +39,16 @@ mod sys {
     use std::os::windows::fs::OpenOptionsExt;
     use std::os::windows::io::AsRawHandle;
     use windows_sys::Win32::Storage::FileSystem::{
-        GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS,
-        FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+        BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS, FILE_SHARE_DELETE, FILE_SHARE_READ,
+        FILE_SHARE_WRITE, GetFileInformationByHandle,
     };
 
     pub fn of_file(file: &File) -> io::Result<FileId> {
         // SAFETY: `BY_HANDLE_FILE_INFORMATION` is a plain C struct of integers, for
-        // which all-zero bytes are a valid value; the handle is a live file handle
-        // owned by `file` for the duration of the call; the out pointer is valid for
-        // writes of one struct.
+        // which all-zero bytes are a valid value.
         let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+        // SAFETY: the handle is a live file handle owned by `file` for the duration of
+        // the call, and `info` is valid for writes of one `BY_HANDLE_FILE_INFORMATION`.
         let ok = unsafe { GetFileInformationByHandle(file.as_raw_handle() as _, &mut info) };
         if ok == 0 {
             return Err(io::Error::last_os_error());

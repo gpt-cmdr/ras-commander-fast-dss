@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 
 use dss_core::dss6::write as w6;
 use dss_core::dss7::write::{
-    self as w7, set_write_clock, PatternInput, RtsInput, RtsValues, SyncMode, TsVariants,
-    WriteOptions,
+    self as w7, PatternInput, RtsInput, RtsValues, SyncMode, TsVariants, WriteOptions,
+    set_write_clock,
 };
 
 fn tmp(name: &str) -> PathBuf {

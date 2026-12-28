@@ -317,7 +317,7 @@ mod tests {
 
     fn words(s: &[u8]) -> Vec<i32> {
         let mut b = s.to_vec();
-        while b.len() % 4 != 0 {
+        while !b.len().is_multiple_of(4) {
             b.push(b' ');
         }
         b.chunks(4)

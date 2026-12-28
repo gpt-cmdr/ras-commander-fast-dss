@@ -6,7 +6,7 @@
 //! stress each thing it counts. One `#[test]` only, so no other test thread adds to the counts.
 
 use dss_vortex::error::VortexError;
-use dss_vortex::source::grib::{jpeg2000_required_bytes, Grib2File, Limits};
+use dss_vortex::source::grib::{Grib2File, Limits, jpeg2000_required_bytes};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::fs;
 use std::path::Path;
@@ -27,12 +27,14 @@ fn note(size: usize) {
     PEAK.fetch_max(live, Ordering::SeqCst);
 }
 
+// SAFETY: forwards to `System` and returns null when a test threshold is exceeded.
 unsafe impl GlobalAlloc for Recording {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         if layout.size() >= REFUSE_FROM.load(Ordering::SeqCst) {
             return std::ptr::null_mut();
         }
         note(layout.size());
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         unsafe { System.alloc(layout) }
     }
 
@@ -41,6 +43,7 @@ unsafe impl GlobalAlloc for Recording {
             return std::ptr::null_mut();
         }
         note(layout.size());
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         unsafe { System.alloc_zeroed(layout) }
     }
 
@@ -52,6 +55,7 @@ unsafe impl GlobalAlloc for Recording {
         {
             PEAK.store(live, Ordering::SeqCst);
         }
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator.
         unsafe { System.dealloc(ptr, layout) }
     }
 
@@ -62,6 +66,7 @@ unsafe impl GlobalAlloc for Recording {
         // Moved blocks hold both sizes for a moment.
         note(new_size);
         LIVE.fetch_sub(layout.size(), Ordering::SeqCst);
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator and `new_size` is valid.
         unsafe { System.realloc(ptr, layout, new_size) }
     }
 }

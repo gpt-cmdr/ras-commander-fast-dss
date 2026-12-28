@@ -4,7 +4,7 @@
 //! `CoardsConventions`, `CSMConvention`, `CF1Convention`, `DefaultConventions`,
 //! `GridCoordSys.isGridCoordSys`. Other convention builders are refused, since no sample has one.
 
-use super::model::{attr_string, find_attr_ignore_case, string_attr, units, Dim, Model, Var};
+use super::model::{Dim, Model, Var, attr_string, find_attr_ignore_case, string_attr, units};
 use super::refused;
 use super::time;
 use crate::error::VortexError;
@@ -202,10 +202,10 @@ const VERTICAL_COORDS: [&str; 11] = [
 /// `CF1Convention.getAxisType`.
 fn axis_type_cf(var: &Var) -> Option<AxisType> {
     let name = string_attr(&var.attrs, "standard_name").map(|s| s.trim().to_string());
-    if let Some(s) = &name {
-        if VERTICAL_COORDS.iter().any(|v| s.eq_ignore_ascii_case(v)) {
-            return Some(AxisType::GeoZ);
-        }
+    if let Some(s) = &name
+        && VERTICAL_COORDS.iter().any(|v| s.eq_ignore_ascii_case(v))
+    {
+        return Some(AxisType::GeoZ);
     }
     if let Some(found) = axis_type_coards(var) {
         return Some(found);
@@ -247,7 +247,7 @@ fn axis_type_cf(var: &Var) -> Option<AxisType> {
                     Some(u) if is_length(u) => AxisType::Height,
                     Some(u) if is_pressure(u) => AxisType::Pressure,
                     Some(_) => AxisType::GeoZ,
-                })
+                });
             }
             _ => {}
         }
@@ -315,22 +315,22 @@ fn axis_type_of(var: &Var, convention: Convention) -> Option<AxisType> {
 /// `AxisType.getType` on `_CoordinateAxisType`.
 fn stated_axis_type(var: &Var, convention: Convention) -> Option<Option<AxisType>> {
     // CF1Convention.augmentGroup adds the attribute from these standard names.
-    if convention == Convention::Cf {
-        if let Some(name) = string_attr(&var.attrs, "standard_name") {
-            let name = name.trim();
-            let is = |x: &str| name.eq_ignore_ascii_case(x);
-            if is("forecast_reference_time") {
-                return Some(Some(AxisType::RunTime));
-            }
-            if is("forecast_period") {
-                return Some(Some(AxisType::TimeOffset));
-            }
-            if is("time") {
-                return Some(Some(AxisType::Time));
-            }
-            if is("ensemble") || is("realization") {
-                return Some(Some(AxisType::Ensemble));
-            }
+    if convention == Convention::Cf
+        && let Some(name) = string_attr(&var.attrs, "standard_name")
+    {
+        let name = name.trim();
+        let is = |x: &str| name.eq_ignore_ascii_case(x);
+        if is("forecast_reference_time") {
+            return Some(Some(AxisType::RunTime));
+        }
+        if is("forecast_period") {
+            return Some(Some(AxisType::TimeOffset));
+        }
+        if is("time") {
+            return Some(Some(AxisType::Time));
+        }
+        if is("ensemble") || is("realization") {
+            return Some(Some(AxisType::Ensemble));
         }
     }
     let attr = find_attr_ignore_case(&var.attrs, "_CoordinateAxisType")?;
@@ -448,10 +448,11 @@ pub(super) fn build(model: &Model) -> Result<CoordSystems, VortexError> {
         let mut axes: Vec<usize> = Vec::new();
         if let Some(list) = coordinates(var) {
             for token in list.split_whitespace() {
-                if let Some(found) = model.find(token, i) {
-                    if axis[found].is_some() && !axes.contains(&found) {
-                        axes.push(found);
-                    }
+                if let Some(found) = model.find(token, i)
+                    && axis[found].is_some()
+                    && !axes.contains(&found)
+                {
+                    axes.push(found);
                 }
             }
         }
@@ -497,10 +498,10 @@ pub(super) fn build(model: &Model) -> Result<CoordSystems, VortexError> {
 fn force_default_axes(model: &Model, coordinate_variable: &[bool], is_axis: &mut [bool]) {
     let mut have: Vec<AxisType> = Vec::new();
     for (i, var) in model.vars.iter().enumerate() {
-        if is_axis[i] {
-            if let Some(t) = axis_type_default(var) {
-                have.push(t);
-            }
+        if is_axis[i]
+            && let Some(t) = axis_type_default(var)
+        {
+            have.push(t);
         }
     }
     if !have.contains(&AxisType::Time) {
@@ -519,11 +520,11 @@ fn force_default_axes(model: &Model, coordinate_variable: &[bool], is_axis: &mut
         if coordinate_variable[i] {
             continue;
         }
-        if let Some(t) = axis_type_default(var) {
-            if !have.contains(&t) {
-                is_axis[i] = true;
-                have.push(t);
-            }
+        if let Some(t) = axis_type_default(var)
+            && !have.contains(&t)
+        {
+            is_axis[i] = true;
+            have.push(t);
         }
     }
 }

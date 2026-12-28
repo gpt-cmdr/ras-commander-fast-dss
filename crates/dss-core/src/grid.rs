@@ -265,13 +265,17 @@ pub(crate) fn cells(nx: i32, ny: i32, opts: &GridReadOptions) -> Result<usize, G
 
 pub(crate) fn floats(bytes: &[u8]) -> Vec<f32> {
     bytes
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|v| f32::from_le_bytes([v[0], v[1], v[2], v[3]]))
         .collect()
 }
 pub(crate) fn ints(bytes: &[u8]) -> Vec<i32> {
     bytes
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|v| i32::from_le_bytes([v[0], v[1], v[2], v[3]]))
         .collect()
 }
@@ -529,7 +533,9 @@ pub(crate) fn decode_data(
             // on Windows before DataCompression.uncompress. The final half-word
             // can be padding; swap BEFORE applying sizeofCompressedElements.
             let swapped: Vec<_> = bytes
-                .chunks_exact(4)
+                .as_chunks::<4>()
+                .0
+                .iter()
                 .flat_map(|b| [b[2], b[3], b[0], b[1]])
                 .collect();
             let stream = swapped
@@ -548,7 +554,7 @@ pub(crate) fn decode_data(
             out.try_reserve_exact(n)
                 .map_err(|_| bad("cannot allocate cells"))?;
             // zreadx returns shorts in logical little-endian word order.
-            for b in stream.chunks_exact(2) {
+            for b in stream.as_chunks::<2>().0 {
                 let v = u16::from_le_bytes([b[0], b[1]]);
                 let (count, value) = if v & 0x8000 == 0 {
                     (
@@ -582,7 +588,7 @@ pub(crate) fn decode_data(
 }
 
 fn inflate_grid(stream: &[u8], cells: usize, modern: bool) -> Result<Vec<u8>, GridError> {
-    use miniz_oxide::inflate::stream::{inflate, InflateState};
+    use miniz_oxide::inflate::stream::{InflateState, inflate};
     use miniz_oxide::{DataFormat, MZFlush, MZStatus};
     let size = cells
         .checked_mul(4)

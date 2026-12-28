@@ -12,14 +12,14 @@ mod dss7_common;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use dss7_common::{bald_eagle, Rng};
+use dss_core::TsValues;
 use dss_core::dss7::interval::ymd_to_julian;
 use dss_core::dss7::write::{
-    create_dss7, validate_rts_input, write_rts, BlockOutcome, FaultPoint, RtsInput, RtsValues,
-    WriteError, WriteOptions, WriteStep,
+    BlockOutcome, FaultPoint, RtsInput, RtsValues, WriteError, WriteOptions, WriteStep,
+    create_dss7, validate_rts_input, write_rts,
 };
 use dss_core::dss7::{CatalogOptions, Dss7File, TsReadOptions};
-use dss_core::TsValues;
+use dss7_common::{Rng, bald_eagle};
 
 const DAY: i64 = 86_400;
 
@@ -78,8 +78,10 @@ fn f32s(v: &TsValues) -> Vec<f32> {
 fn words(path: &Path) -> Vec<i64> {
     std::fs::read(path)
         .unwrap()
-        .chunks_exact(8)
-        .map(|c| i64::from_le_bytes(c.try_into().unwrap()))
+        .as_chunks::<8>()
+        .0
+        .iter()
+        .map(|&c| i64::from_le_bytes(c))
         .collect()
 }
 
@@ -734,7 +736,7 @@ fn fuzz_input_validation() {
     let (mut ok, mut refused, mut written) = (0usize, 0usize, 0usize);
     for i in 0..iters {
         let mut path: Vec<u8> = Vec::new();
-        if rng.next() % 4 == 0 {
+        if rng.next().is_multiple_of(4) {
             for _ in 0..(rng.next() % 60) {
                 path.push(alphabet[(rng.next() % alphabet.len() as u64) as usize]);
             }
@@ -744,7 +746,7 @@ fn fuzz_input_validation() {
                 let len = (rng.next() % 12) as usize;
                 if part == 4 {
                     path.extend_from_slice(eparts[(rng.next() % eparts.len() as u64) as usize]);
-                } else if part == 3 && rng.next() % 2 == 0 {
+                } else if part == 3 && rng.next().is_multiple_of(2) {
                     path.extend_from_slice(b"01JAN2021");
                 } else {
                     for _ in 0..len {
@@ -774,16 +776,20 @@ fn fuzz_input_validation() {
                 (rng.next() % 86_400) as i64,
             ),
         };
-        let q: Vec<i32> = (0..(if rng.next() % 3 == 0 { n } else { n / 2 }))
+        let q: Vec<i32> = (0..(if rng.next().is_multiple_of(3) {
+            n
+        } else {
+            n / 2
+        }))
             .map(|_| rng.next() as i32)
             .collect();
-        let units: &[u8] = if rng.next() % 10 == 0 {
+        let units: &[u8] = if rng.next().is_multiple_of(10) {
             b"c\xe9"
         } else {
             b"cfs"
         };
         let mut input = RtsInput::new(&path, start, RtsValues::F32(&vals), units, b"INST-VAL");
-        if rng.next() % 2 == 0 {
+        if rng.next().is_multiple_of(2) {
             input.quality = Some(&q);
         }
         match validate_rts_input(&input) {

@@ -2,7 +2,7 @@
 //! `python/ras_commander_fast_dss/gridded/_zonal.py`; this module moves data and maps errors. Work
 //! runs with the GIL released.
 
-use super::{ctx, write_err, BindErr, DssFormatError, DssUnsupportedRecordError};
+use super::{BindErr, DssFormatError, DssUnsupportedRecordError, ctx, write_err};
 use dss_vortex::crs::DatumPolicy;
 use dss_vortex::zonal::{
     self, Compat, GridToPointError, GridToPointFailure, GridToPointRequest, PointParts,
@@ -48,7 +48,7 @@ fn statistic_of(text: &str) -> PyResult<Statistic> {
             return Err(PyValueError::new_err(format!(
                 "statistic {other:?} is not one of average, min, max, median, q1, q3, pct_gt_0, \
                  pct_gt_q1, area_weighted_mean"
-            )))
+            )));
         }
     })
 }

@@ -24,7 +24,7 @@ use crate::import::{GridSource, ImportLimits, SourceGridDef, StepMeta};
 use dss_core::dss6::{Dss6File, FileSource};
 use dss_core::dss7::Dss7File;
 use dss_core::grid::{Grid, GridReadOptions, GridType};
-use dss_core::grid_write::{parse_grid_time, GRID_NODATA};
+use dss_core::grid_write::{GRID_NODATA, parse_grid_time};
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
@@ -240,7 +240,7 @@ fn albers_wkt(a: &dss_core::grid::AlbersProjection, what: &str) -> Result<String
                     "Albers datum code {other} states no datum: a CRS is never guessed. Observed \
                      behaviour we did not implement: Vortex 1.1.0 and 0.13.3 store WGS 84"
                 ),
-            ))
+            ));
         }
     };
     Ok(format!(

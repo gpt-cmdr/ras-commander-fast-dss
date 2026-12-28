@@ -85,18 +85,18 @@ use crate::crs::{CrsDef, DatumPolicy, Transformer};
 use crate::error::VortexError;
 use crate::file_identity;
 use crate::frame::{Crs, FrameTime};
-use crate::import::{self, in_metres, scale_false_origin, GridSource, OpenOptions};
+use crate::import::{self, GridSource, OpenOptions, in_metres, scale_false_origin};
 use crate::sink_dss::reader_takes_as_missing;
-use crate::units::{variable_from_name, Variable};
+use crate::units::{Variable, variable_from_name};
 use dss_core::dss6::Dss6File;
+use dss_core::dss7::Dss7File;
 use dss_core::dss7::write::{
     self as write7, FaultPoint, ItsInput, RtsInput, RtsValues, WriteError, WriteOptions,
 };
-use dss_core::dss7::Dss7File;
 use dss_core::grid_write::parse_grid_time;
 use dss_core::lock::{self, LockPolicy};
-use dss_core::{DssVersion, FileSignature, Grid, GridReadOptions, GridType, GRID_UNDEFINED};
-use geometry::{try_vec, Envelope};
+use dss_core::{DssVersion, FileSignature, GRID_UNDEFINED, Grid, GridReadOptions, GridType};
+use geometry::{Envelope, try_vec};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -207,7 +207,7 @@ impl ZoneSet {
                     return Err(refused(
                         &what,
                         "it has a .prj, and a CRS was also stated. Remove one",
-                    ))
+                    ));
                 }
                 (Some(text), None) => {
                     let (metric, factor) = in_metres(text.trim());
@@ -218,10 +218,12 @@ impl ZoneSet {
                     (records, def, factor)
                 }
                 (None, Some(def)) => (records, def, 1.0),
-                (None, None) => return Err(refused(
-                    &what,
-                    "it has no .prj, so the CRS of its coordinates is not known. State one with zones_crs",
-                )),
+                (None, None) => {
+                    return Err(refused(
+                        &what,
+                        "it has no .prj, so the CRS of its coordinates is not known. State one with zones_crs",
+                    ));
+                }
             }
         } else {
             let bytes = shapefile::read_bounded(path, limits.max_file_bytes, &what)?;
@@ -233,14 +235,16 @@ impl ZoneSet {
                         &what,
                         "GeoJSON with no crs member, or one naming WGS84, is longitude and latitude \
                          on WGS84 (RFC 7946), and a CRS was also stated. Remove one",
-                    ))
+                    ));
                 }
                 (geojson::StatedCrs::Other(_), Some(def)) => def,
                 (geojson::StatedCrs::Other(name), None) => {
                     return Err(refused(
                         &what,
-                        format!("its crs member names {name:?}, which is not read here. State the CRS with zones_crs"),
-                    ))
+                        format!(
+                            "its crs member names {name:?}, which is not read here. State the CRS with zones_crs"
+                        ),
+                    ));
                 }
             };
             (records, def, 1.0)
@@ -767,7 +771,7 @@ fn open(
                                 return Err(refused(
                                     &format!("variable {w}"),
                                     "no grid record in the file has this pathname",
-                                ))
+                                ));
                             }
                         }
                     }
@@ -818,11 +822,13 @@ fn dss_frame(grid: Grid, pathname: &[u8]) -> Result<Frame, VortexError> {
     }
     let crs = match grid.grid_type {
         GridType::Hrap => CrsDef::hrap(),
-        _ if grid.srs_definition.trim().is_empty() => return Err(refused(
-            &what,
-            "it states no CRS this library reads, and one is not guessed (an undefined grid, or \
+        _ if grid.srs_definition.trim().is_empty() => {
+            return Err(refused(
+                &what,
+                "it states no CRS this library reads, and one is not guessed (an undefined grid, or \
                  an Albers grid other than SHG)",
-        )),
+            ));
+        }
         _ => CrsDef::parse_wkt(&grid.srs_definition)?,
     };
     if grid.data.len() != grid.nx.saturating_mul(grid.ny) || grid.nx == 0 || grid.ny == 0 {
@@ -1450,7 +1456,10 @@ fn plan_records(
         for &i in &order {
             let f = &table.frames[i];
             let (Some(start), Some(end)) = (f.start, f.end) else {
-                return Err(refused(&what, "a frame has no time, so it has no place in a time series. Observed behaviour we did not implement: Vortex fails here"));
+                return Err(refused(
+                    &what,
+                    "a frame has no time, so it has no place in a time series. Observed behaviour we did not implement: Vortex fails here",
+                ));
             };
             if start % 60 != 0 || end % 60 != 0 {
                 return Err(refused(
@@ -1500,22 +1509,28 @@ fn plan_records(
         let is_period = dtype == "PER-CUM" || dtype == "PER-AVER";
         if compat == Compat::Engine {
             if ends.windows(2).any(|w| w[1] < w[0]) {
-                return Err(refused(&what, "a later frame ends before an earlier one. Observed behaviour we did not implement: Vortex sorts ends apart from starts, and stamps a value with another frame's end"));
+                return Err(refused(
+                    &what,
+                    "a later frame ends before an earlier one. Observed behaviour we did not implement: Vortex sorts ends apart from starts, and stamps a value with another frame's end",
+                ));
             }
-            if is_period {
-                if let Some(bad) = rows
+            if is_period
+                && let Some(bad) = rows
                     .iter()
                     .find(|r| r.1 - r.0 != if regular { spacing } else { r.1 - r.0 } || r.1 == r.0)
-                {
-                    return Err(refused(
-                        &what,
-                        format!(
-                            "a frame lasting {} s in a {dtype} series {}. Observed behaviour we did not implement: Vortex stamps it one spacing after its start, which is not the period's end. compatibility=\"vortex\" gives Vortex's record",
-                            bad.1 - bad.0,
-                            if regular { format!("spaced {spacing} s") } else { "has no period".to_string() },
-                        ),
-                    ));
-                }
+            {
+                return Err(refused(
+                    &what,
+                    format!(
+                        "a frame lasting {} s in a {dtype} series {}. Observed behaviour we did not implement: Vortex stamps it one spacing after its start, which is not the period's end. compatibility=\"vortex\" gives Vortex's record",
+                        bad.1 - bad.0,
+                        if regular {
+                            format!("spaced {spacing} s")
+                        } else {
+                            "has no period".to_string()
+                        },
+                    ),
+                ));
             }
         }
         ends.sort_unstable();
@@ -1823,13 +1838,12 @@ fn point_records(request: &GridToPointRequest) -> Result<GridToPointOutcome, Gri
         .output
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
+        && !parent.is_dir()
     {
-        if !parent.is_dir() {
-            return Err(bad(format!(
-                "output folder {} does not exist",
-                parent.display()
-            )));
-        }
+        return Err(bad(format!(
+            "output folder {} does not exist",
+            parent.display()
+        )));
     }
     // By the file itself, so another name for an input (a hard link, say) is refused as well. A check
     // that cannot be made refuses too. Only an existing output can be an input.
@@ -1873,13 +1887,15 @@ fn point_records(request: &GridToPointRequest) -> Result<GridToPointOutcome, Gri
     } else {
         None
     };
-    if let (Some(have), Some(want)) = (existing, request.version) {
-        if have != want {
-            return Err(planning(GridToPointFailure::Vortex(refused(
-                &format!("output {}", request.output.display()),
-                format!("it is DSS{have}, and version {want} was asked for. Writers keep a file's version"),
-            ))));
-        }
+    if let (Some(have), Some(want)) = (existing, request.version)
+        && have != want
+    {
+        return Err(planning(GridToPointFailure::Vortex(refused(
+            &format!("output {}", request.output.display()),
+            format!(
+                "it is DSS{have}, and version {want} was asked for. Writers keep a file's version"
+            ),
+        ))));
     }
     let version = existing.or(request.version).unwrap_or(7);
     let policy = LockPolicy {

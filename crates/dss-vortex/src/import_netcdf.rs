@@ -19,15 +19,15 @@
 use crate::error::VortexError;
 use crate::frame::{DataType, FrameTime, GridFrame};
 use crate::import::{GridSource, SourceGridDef, SourceLimits, StepMeta};
-use crate::products::window as product_window;
 use crate::products::WindowRule;
+use crate::products::window as product_window;
 use crate::sink_dss;
 use crate::source::netcdf::{FrameHeader, Limits, NetcdfFile};
 use crate::units;
 use std::cell::RefCell;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// The one file-name rule taken by default, `AORC_APCP`.
 ///
@@ -422,7 +422,9 @@ impl NetcdfSource {
             Err(e) => e,
             Ok(()) => refused(
                 format!("NetCDF variable {name}"),
-                format!("step {step} was refused when the file was first read, and is not now: the file has changed"),
+                format!(
+                    "step {step} was refused when the file was first read, and is not now: the file has changed"
+                ),
             ),
         }
     }
@@ -435,7 +437,7 @@ impl NetcdfSource {
                     return Err(refused(
                         format!("NetCDF variable {name}"),
                         format!("step {step} of {}", r.steps.len()),
-                    ))
+                    ));
                 }
             };
             Ok((kept, r.shape.clone(), r.hourly))

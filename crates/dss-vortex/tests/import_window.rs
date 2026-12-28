@@ -4,19 +4,19 @@
 
 #![allow(clippy::result_large_err)] // `ImportError`: see `import.rs`.
 use dss_core::dss6::Dss6File;
-use dss_core::dss7::write::{FaultPoint, WriteStep};
 use dss_core::dss7::Dss7File;
+use dss_core::dss7::write::{FaultPoint, WriteStep};
 use dss_core::grid::Grid;
+use dss_vortex::VortexError;
 use dss_vortex::crs::Envelope;
 use dss_vortex::frame::{Crs, DataType, NamedCrs};
 use dss_vortex::import::{
     self, Bounds, Duplicates, Failure, ImportError, ImportParts, ImportRequest, ImportedRecord,
     Selection,
 };
-use dss_vortex::products::window::Accumulation as A;
 use dss_vortex::products::WindowRule;
+use dss_vortex::products::window::Accumulation as A;
 use dss_vortex::warp::Method;
-use dss_vortex::VortexError;
 use std::fs;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
@@ -459,12 +459,16 @@ fn several_instants_in_one_file_get_the_stated_period_and_not_midpoints() {
             "/A/B/PRECIPITATION/15JUN2024:0700/15JUN2024:0800/F/",
         ]
     );
-    assert!(records
-        .iter()
-        .all(|r| { !r.window.as_ref().unwrap().overlaps_earlier }));
-    assert!(records
-        .iter()
-        .all(|r| { !r.window.as_ref().unwrap().gap_before }));
+    assert!(
+        records
+            .iter()
+            .all(|r| { !r.window.as_ref().unwrap().overlaps_earlier })
+    );
+    assert!(
+        records
+            .iter()
+            .all(|r| { !r.window.as_ref().unwrap().gap_before })
+    );
 }
 
 fn marks(records: &[ImportedRecord]) -> Vec<(bool, bool)> {

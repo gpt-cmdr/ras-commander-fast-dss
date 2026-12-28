@@ -12,18 +12,22 @@ struct Recording;
 
 static LARGEST: AtomicUsize = AtomicUsize::new(0);
 
+// SAFETY: forwards to `System` and only records the largest allocation size.
 unsafe impl GlobalAlloc for Recording {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         LARGEST.fetch_max(layout.size(), Ordering::SeqCst);
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         unsafe { System.alloc(layout) }
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator.
         unsafe { System.dealloc(ptr, layout) }
     }
 
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
         LARGEST.fetch_max(new_size, Ordering::SeqCst);
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator and `new_size` is valid.
         unsafe { System.realloc(ptr, layout, new_size) }
     }
 }

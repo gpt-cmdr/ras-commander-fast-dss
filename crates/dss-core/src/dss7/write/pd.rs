@@ -216,12 +216,12 @@ pub(crate) fn check_common(input: &PdInput) -> Result<(), WriteError> {
             )));
         }
     }
-    if let Some(tz) = input.time_zone {
-        if let Some(&c) = tz.iter().find(|&&c| !(32..=126).contains(&c)) {
-            return Err(bad(format!(
-                "time_zone byte 0x{c:02x} is outside printable ASCII"
-            )));
-        }
+    if let Some(tz) = input.time_zone
+        && let Some(&c) = tz.iter().find(|&&c| !(32..=126).contains(&c))
+    {
+        return Err(bad(format!(
+            "time_zone byte 0x{c:02x} is outside printable ASCII"
+        )));
     }
     Ok(())
 }

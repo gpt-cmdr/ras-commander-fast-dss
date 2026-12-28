@@ -12,10 +12,10 @@
 
 mod dss6_ts_support;
 
-use dss6_ts_support::{f32w, f64w, its_header, jul, rts_header, text, ts_file, Payload, Rec};
 use dss_core::dss6::{DatasetIndex, DatasetOptions, Dss6File};
 use dss_core::location::{Location, LocationSource, SupplementalSource, VerticalDatum};
 use dss_core::user_header::user_header_text;
+use dss6_ts_support::{Payload, Rec, f32w, f64w, its_header, jul, rts_header, text, ts_file};
 use std::path::PathBuf;
 
 /// Three regular blocks with the same coordinates and different headers (no NUL,
@@ -57,7 +57,7 @@ const TEXT_N_BAD: &str = "Gage: N0;Note: undated block";
 
 fn words(b: &[u8]) -> Vec<i32> {
     let mut b = b.to_vec();
-    while b.len() % 4 != 0 {
+    while !b.len().is_multiple_of(4) {
         b.push(0);
     }
     b.chunks(4)

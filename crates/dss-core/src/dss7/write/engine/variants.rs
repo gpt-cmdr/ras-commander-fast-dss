@@ -22,8 +22,8 @@ use super::*;
 use crate::dss7::ts::{ITD_PATTERN, ITS_PATTERN, RTD, RTD_PATTERN, RTS, RTS_PATTERN};
 use crate::dss7::write::path::validate_pattern_pathname;
 use crate::dss7::write::variants::{
-    aggregate_full, check_block_budget, check_extras, first_last_full, join_cnotes,
-    resize_elements, split_cnotes, AggregateInput, Extras, PatternInput, TsVariants,
+    AggregateInput, Extras, PatternInput, TsVariants, aggregate_full, check_block_budget,
+    check_extras, first_last_full, join_cnotes, resize_elements, split_cnotes,
 };
 
 /// What a stored time-series record holds beyond its values.
@@ -154,14 +154,14 @@ impl Engine<'_> {
         if (!x.any() || single) && !stored.is_some_and(|s| s.needs_variant_path(single)) {
             return self.prepare_block(input, plan, bp);
         }
-        if let Some(r) = &found {
-            if r.record_type != RTS && r.record_type != RTD || r.info.record_type != r.record_type {
-                return Err(WriteError::Unsupported(format!(
-                    "existing record type {} (info {}) is not a regular float/double time \
+        if let Some(r) = &found
+            && (r.record_type != RTS && r.record_type != RTD || r.info.record_type != r.record_type)
+        {
+            return Err(WriteError::Unsupported(format!(
+                "existing record type {} (info {}) is not a regular float/double time \
                      series (HEC DIFFERENT_RECORD_TYPE)",
-                    r.record_type, r.info.record_type
-                )));
-            }
+                r.record_type, r.info.record_type
+            )));
         }
         let st = stored.unwrap_or_default();
         if st.depths != 0 {
@@ -205,10 +205,11 @@ impl Engine<'_> {
         // position is overwritten), and a write without arrays never matches stored notes
         // in the "same lengths" test, so it reads as well.
         let mut read_block = bp.read_block;
-        if let Some(r) = &found {
-            if read_block && r.info.logical_number < 1 {
-                read_block = false;
-            }
+        if let Some(r) = &found
+            && read_block
+            && r.info.logical_number < 1
+        {
+            read_block = false;
         }
         let use_stored = read_block;
         if x.any() {

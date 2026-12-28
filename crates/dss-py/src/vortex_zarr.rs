@@ -1,8 +1,8 @@
 //! Bindings for a local Zarr v2 store (`dss_vortex::source::zarr`). The public API is
 //! `python/ras_commander_fast_dss/gridded/_zarr.py`; this module moves data and maps errors.
 
-use super::vortex::{finish, options, request_of, Callback};
-use super::{ctx, BindErr, DssFormatError, DssUnsupportedRecordError};
+use super::vortex::{Callback, finish, options, request_of};
+use super::{BindErr, DssFormatError, DssUnsupportedRecordError, ctx};
 use dss_vortex::import::Selection;
 use dss_vortex::source::zarr::{self, Bbox, Limits, StoreSelection, Window, ZarrStore};
 use dss_vortex::{Crs, VortexError};
@@ -91,7 +91,7 @@ fn limits_of(given: Option<&Bound<'_, PyDict>>) -> PyResult<Option<Limits>> {
             _ => {
                 return Err(PyValueError::new_err(format!(
                     "limits has no {key:?}; zarr_limits() names them"
-                )))
+                )));
             }
         }
     }

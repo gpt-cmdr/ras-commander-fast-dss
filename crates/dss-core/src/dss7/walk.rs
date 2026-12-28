@@ -15,7 +15,7 @@
 
 use super::info::{self, InfoBlock, InfoProblem};
 use super::{
-    bin, record_status, status, word, Dss7Error, Dss7File, BIN_ENTRY_WORDS, MAX_PATHNAME_BYTES,
+    BIN_ENTRY_WORDS, Dss7Error, Dss7File, MAX_PATHNAME_BYTES, bin, record_status, status, word,
 };
 use crate::catalog::{AnomalyKind, Catalog, CatalogAnomaly, CatalogEntry};
 use crate::chain::ChainHops;
@@ -599,7 +599,11 @@ fn check_hashes<R: Read + Seek>(
             format!(
                 "{} hash-table or overflow links point outside the walked bins ({zeroed} to empty bins; {unlisted_bins} unlinked bins hold {unlisted_live} live entries that lookup can reach but the catalog does not list{})",
                 dangling.len(),
-                if recover { "; listed by recovery mode" } else { "" }
+                if recover {
+                    "; listed by recovery mode"
+                } else {
+                    ""
+                }
             ),
         );
     }
@@ -861,7 +865,9 @@ fn find_duplicates(out: &mut Dss7Catalog, recover: bool, mode: ChainMode) {
                 AnomalyKind::DuplicatePathname,
                 Some(m.bin_address + i64::from(m.entry_offset)),
                 if recover {
-                    format!("duplicate live pathname; catalog entry {winner} is the best-preserved copy")
+                    format!(
+                        "duplicate live pathname; catalog entry {winner} is the best-preserved copy"
+                    )
                 } else {
                     format!(
                         "duplicate live pathname; catalog entry {winner} is the one lookup returns"

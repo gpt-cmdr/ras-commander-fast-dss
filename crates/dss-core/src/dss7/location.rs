@@ -20,7 +20,7 @@ use std::fmt;
 use std::io::{Read, Seek};
 
 use super::{Dss7Error, Dss7File, RecordRef};
-use crate::location::{location_pathname, Location, LocationSource, LOCATION};
+use crate::location::{LOCATION, Location, LocationSource, location_pathname};
 
 /// Largest values1/values2 area read for a location (int32 units). `zlocationStore()`
 /// writes at most 30 values1 ints; supplemental text is free-length.
@@ -133,7 +133,9 @@ pub(crate) fn decode(
         return Err("values1 bytes shorter than its stored int count");
     }
     let ints: Vec<i32> = values1
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .take(values1_number)
         .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect();

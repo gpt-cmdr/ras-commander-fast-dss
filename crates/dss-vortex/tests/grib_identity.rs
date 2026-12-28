@@ -55,12 +55,14 @@ fn an_error_process_is_its_own_variable() {
         ]
     );
     let frame = file.frame("Temperature_error_surface", 0).unwrap();
-    assert!(frame
-        .parts()
-        .description
-        .as_deref()
-        .unwrap()
-        .contains(" error @ "));
+    assert!(
+        frame
+            .parts()
+            .description
+            .as_deref()
+            .unwrap()
+            .contains(" error @ ")
+    );
 }
 
 #[test]

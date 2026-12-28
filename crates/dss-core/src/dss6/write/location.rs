@@ -14,12 +14,12 @@
 //! precision stay as stored; a compressed regular float block is rewritten uncompressed,
 //! as the merge does.
 
-use super::engine::{Engine, Found, Record6, I_COMP, I_LNDA, I_NCHE, I_PREC, I_QUAL, I_TYPE};
+use super::engine::{Engine, Found, I_COMP, I_LNDA, I_NCHE, I_PREC, I_QUAL, I_TYPE, Record6};
 use super::{BlockReport, WriteError, WriteOptions, WriteReport};
+use crate::dss6::Dss6File;
 use crate::dss6::compress;
 use crate::dss6::source::ReadAt;
-use crate::dss6::Dss6File;
-use crate::dss7::write::location::{check_common, LocationFields, LocationInput};
+use crate::dss7::write::location::{LocationFields, LocationInput, check_common};
 use crate::dss7::write::validate_pd_pathname;
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom};
@@ -64,14 +64,14 @@ fn plan(input: &LocationInput) -> Result<(), WriteError> {
             "a DSS6 location pathname needs the /A/B/C/D/E/F/ form of its time series".into(),
         ));
     }
-    if let Some(s) = input.supplemental {
-        if s.len() > MAX_SUPPLEMENTAL_BYTES6 {
-            return Err(WriteError::BadInput(format!(
-                "supplemental text is {} bytes; HEC reads back at most \
+    if let Some(s) = input.supplemental
+        && s.len() > MAX_SUPPLEMENTAL_BYTES6
+    {
+        return Err(WriteError::BadInput(format!(
+            "supplemental text is {} bytes; HEC reads back at most \
                  {MAX_SUPPLEMENTAL_BYTES6} from a DSS6 user header (ztsRetrieveReg6.c)",
-                s.len()
-            )));
-        }
+            s.len()
+        )));
     }
     Ok(())
 }
@@ -96,7 +96,9 @@ fn words_of(ih: &[i32], at: usize) -> LocationFields {
 fn user_header_words(s: &[u8]) -> Vec<i32> {
     let mut b = s.to_vec();
     b.resize(s.len().div_ceil(4) * 4, 0);
-    b.chunks_exact(4)
+    b.as_chunks::<4>()
+        .0
+        .iter()
         .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect()
 }
@@ -153,7 +155,7 @@ fn store(
             _ => {
                 return Err(WriteError::Unsupported(format!(
                     "{shown}: record type {t} is not a plain regular or irregular series"
-                )))
+                )));
             }
         };
         let st = eng.read_stored(ex)?;

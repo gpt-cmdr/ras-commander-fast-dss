@@ -2,7 +2,7 @@
 //! Parity on real Stage IV files against Vortex and ecCodes was checked during development; these
 //! tests pin the arithmetic, the refusals and hostile input without it.
 
-use dss_vortex::import::{open_source, OpenOptions};
+use dss_vortex::import::{OpenOptions, open_source};
 use dss_vortex::products::WindowRule;
 use dss_vortex::source::grib::Limits;
 use dss_vortex::source::grib1::Grib1File;
@@ -311,12 +311,14 @@ fn the_georeference_is_the_hrap_stereographic() {
     let f = file("x", message(&Spec::default())).unwrap();
     let g = f.georeference(0).unwrap();
     assert_eq!((g.nx, g.ny), (4, 3));
-    assert!(g
-        .wkt
-        .contains("PARAMETER[\"central_meridian\",-105.000007629395]"));
-    assert!(g
-        .wkt
-        .contains("PARAMETER[\"scale_factor\",0.933012701892219]"));
+    assert!(
+        g.wkt
+            .contains("PARAMETER[\"central_meridian\",-105.000007629395]")
+    );
+    assert!(
+        g.wkt
+            .contains("PARAMETER[\"scale_factor\",0.933012701892219]")
+    );
     assert!(g.wkt.contains("SPHEROID[\"sphere\",6371229,0]"));
     // The first point of Stage IV's grid; the f32 axis gives Vortex's origin and spacing.
     assert_eq!(g.origin_x, -1904920.0439453125);

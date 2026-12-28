@@ -4,8 +4,8 @@
 //! The second test denies each grid-sized request through the public writers, from the first.
 
 use dss_vortex::sink_raster::{
-    encode_asc_to, encode_geotiff_to, write_asc, write_geotiff, AscGeoref, AscOptions,
-    NodataPolicy, TiffOptions,
+    AscGeoref, AscOptions, NodataPolicy, TiffOptions, encode_asc_to, encode_geotiff_to, write_asc,
+    write_geotiff,
 };
 use dss_vortex::{
     Crs, DataType, FrameTime, GeoTransform, GridFrame, GridFrameParts, NamedCrs, RowOrder,
@@ -40,11 +40,13 @@ fn denied(size: usize) -> bool {
     at == DENY_ALL || at == seen
 }
 
+// SAFETY: forwards to `System` and returns null when fault injection denies an allocation.
 unsafe impl GlobalAlloc for Denying {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         if denied(layout.size()) {
             return std::ptr::null_mut();
         }
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         unsafe { System.alloc(layout) }
     }
 
@@ -52,10 +54,12 @@ unsafe impl GlobalAlloc for Denying {
         if denied(layout.size()) {
             return std::ptr::null_mut();
         }
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
         unsafe { System.alloc_zeroed(layout) }
     }
 
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator.
         unsafe { System.dealloc(ptr, layout) }
     }
 
@@ -63,6 +67,7 @@ unsafe impl GlobalAlloc for Denying {
         if denied(new_size) {
             return std::ptr::null_mut();
         }
+        // SAFETY: caller guarantees `ptr` was allocated with `layout` via this allocator and `new_size` is valid.
         unsafe { System.realloc(ptr, layout, new_size) }
     }
 }

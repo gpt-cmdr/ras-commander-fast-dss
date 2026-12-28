@@ -43,10 +43,10 @@ impl<'py> FromPyObject<'py> for PySync {
                 SyncMode::None
             }));
         }
-        if let Ok(name) = ob.extract::<String>() {
-            if let Some(mode) = SyncMode::from_name(&name) {
-                return Ok(PySync(mode));
-            }
+        if let Ok(name) = ob.extract::<String>()
+            && let Some(mode) = SyncMode::from_name(&name)
+        {
+            return Ok(PySync(mode));
         }
         Err(pyo3::exceptions::PyTypeError::new_err(format!(
             "sync must be \"end\", \"step\", \"none\", True or False, not {}",
@@ -1049,15 +1049,14 @@ impl Inner {
     /// Turn a not-found failure into the typed unsupported-record error when the
     /// pathname names a record that is not a time series.
     fn refine(&mut self, err: BindErr, pathname: &str, path: &str) -> BindErr {
-        if let BindErr::NotFound(_) = err {
-            if let Some(t) = self.record_type_of(pathname) {
-                if !record_is_ts(t) {
-                    return BindErr::Unsupported(ctx(
-                        path,
-                        format!("record {pathname} has type {t}, which is not a time series"),
-                    ));
-                }
-            }
+        if let BindErr::NotFound(_) = err
+            && let Some(t) = self.record_type_of(pathname)
+            && !record_is_ts(t)
+        {
+            return BindErr::Unsupported(ctx(
+                path,
+                format!("record {pathname} has type {t}, which is not a time series"),
+            ));
         }
         err
     }
@@ -1114,7 +1113,7 @@ impl Inner {
                     .map(from_dss6_record)
                     .map_err(|e| map_ts6(path, e)),
                 Inner::Closed => {
-                    return Err(BindErr::Value("I/O operation on closed DSS file".into()))
+                    return Err(BindErr::Value("I/O operation on closed DSS file".into()));
                 }
             };
             match r {
@@ -1147,10 +1146,10 @@ impl Inner {
         path: &str,
         no_data: dss6::NoDataPolicy,
     ) -> BResult<TsData> {
-        if let Some((s, e)) = window {
-            if e < s {
-                return Err(BindErr::Value("time window end is before its start".into()));
-            }
+        if let Some((s, e)) = window
+            && e < s
+        {
+            return Err(BindErr::Value("time window end is before its start".into()));
         }
         let mut last = None;
         for p in encodings(pathname) {
@@ -1191,7 +1190,7 @@ impl Inner {
                         .map_err(|e| map_ts6(path, e))
                 }
                 Inner::Closed => {
-                    return Err(BindErr::Value("I/O operation on closed DSS file".into()))
+                    return Err(BindErr::Value("I/O operation on closed DSS file".into()));
                 }
             };
             match r {
@@ -1787,7 +1786,7 @@ impl NativeFile {
             _ => {
                 return Err(PyValueError::new_err(
                     "give both start and end, or neither (whole dataset)",
-                ))
+                ));
             }
         };
         let rec = self.recover;
@@ -1944,7 +1943,7 @@ impl NativeFile {
             _ => {
                 return Err(PyValueError::new_err(
                     "give both start and end, or neither (whole dataset)",
-                ))
+                ));
             }
         };
         let rec = self.recover;
@@ -1990,13 +1989,13 @@ fn record_is_profile(t: i32) -> bool {
 
 /// `map_ts7` for the time-series calls, pointing profile records at `read_profile`.
 fn map_ts7_hint(path: &str, e: dss7::TsError) -> BindErr {
-    if let dss7::TsError::UnsupportedRecordType { record_type, .. } = &e {
-        if record_is_profile(*record_type) {
-            return BindErr::Unsupported(ctx(
-                path,
-                format!("{e}: it is a profile record; read it with read_profile()"),
-            ));
-        }
+    if let dss7::TsError::UnsupportedRecordType { record_type, .. } = &e
+        && record_is_profile(*record_type)
+    {
+        return BindErr::Unsupported(ctx(
+            path,
+            format!("{e}: it is a profile record; read it with read_profile()"),
+        ));
     }
     map_ts7(path, e)
 }
@@ -2104,10 +2103,10 @@ impl Inner {
         recover: bool,
         path: &str,
     ) -> BResult<ProfileData> {
-        if let Some((s, e)) = window {
-            if e < s {
-                return Err(BindErr::Value("time window end is before its start".into()));
-            }
+        if let Some((s, e)) = window
+            && e < s
+        {
+            return Err(BindErr::Value("time window end is before its start".into()));
         }
         if let Inner::V6 { .. } = self {
             // heclib Public/ztsStore.c: "Profiles are not implemented in version 6".
@@ -2870,8 +2869,7 @@ impl Inner {
         recover: bool,
         path: &str,
     ) -> Result<(EntryProvenance, TsData), AtErr> {
-        let unavailable = |p: &EntryProvenance| {
-            AtErr::Unavailable {
+        let unavailable = |p: &EntryProvenance| AtErr::Unavailable {
             msg: ctx(
                 path,
                 format!(
@@ -2885,7 +2883,6 @@ impl Inner {
             problem: p.info_problem.unwrap_or("unreadable"),
             index: p.index,
             info_address: p.info_address,
-        }
         };
         let unsupported = |p: &EntryProvenance| {
             AtErr::Bind(BindErr::Unsupported(ctx(
@@ -3657,7 +3654,7 @@ fn write_its6<'py>(
         other => {
             return Err(PyValueError::new_err(format!(
                 "mode must be \"replace\" or \"merge\", not {other:?}"
-            )))
+            )));
         }
     };
     let owned = values_owned6(values)?;
@@ -3922,7 +3919,7 @@ fn owned_item(item: &Bound<'_, PyAny>, version: i32) -> PyResult<OwnedItem> {
         other => {
             return Err(PyValueError::new_err(format!(
                 "unknown batch item kind {other:?}"
-            )))
+            )));
         }
     };
     if kind_version != version {
@@ -3975,7 +3972,7 @@ fn owned_item(item: &Bound<'_, PyAny>, version: i32) -> PyResult<OwnedItem> {
                 other => {
                     return Err(PyValueError::new_err(format!(
                         "mode must be \"replace\" or \"merge\", not {other:?}"
-                    )))
+                    )));
                 }
             };
             OwnedItem::Its {
@@ -4306,7 +4303,7 @@ fn write_grid<'py>(
         other => {
             return Err(PyValueError::new_err(format!(
                 "grid_type must be \"hrap\", \"albers\" or \"specified\", not {other:?}"
-            )))
+            )));
         }
     };
     let compression = match compression {
@@ -4316,7 +4313,7 @@ fn write_grid<'py>(
         other => {
             return Err(PyValueError::new_err(format!(
                 "compression must be \"zlib\", \"none\" or \"precip_2_byte\", not {other:?}"
-            )))
+            )));
         }
     };
     if version != 6 && version != 7 {

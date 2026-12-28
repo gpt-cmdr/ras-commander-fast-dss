@@ -16,8 +16,8 @@ use dss_core::dss6::{CatalogOptions, Dss6Error, Dss6File, InfoCheck};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::Write as _;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 fn stat(path: &str) -> Option<(u64, u128)> {
@@ -185,21 +185,23 @@ fn dss6_corpus_catalog_run() {
     let started = SystemTime::now();
     std::thread::scope(|s| {
         for _ in 0..threads {
-            s.spawn(|| loop {
-                let i = next.fetch_add(1, Ordering::SeqCst);
-                let Some((task, path)) = tasks.get(i) else {
-                    break;
-                };
-                let line = run_one(task, path);
-                let mut f = sink.lock().unwrap();
-                writeln!(f, "{line}").unwrap();
-                let n = done.fetch_add(1, Ordering::SeqCst) + 1;
-                if n % 100 == 0 {
-                    eprintln!(
-                        "{n}/{} files, {:?}",
-                        tasks.len(),
-                        started.elapsed().unwrap_or_default()
-                    );
+            s.spawn(|| {
+                loop {
+                    let i = next.fetch_add(1, Ordering::SeqCst);
+                    let Some((task, path)) = tasks.get(i) else {
+                        break;
+                    };
+                    let line = run_one(task, path);
+                    let mut f = sink.lock().unwrap();
+                    writeln!(f, "{line}").unwrap();
+                    let n = done.fetch_add(1, Ordering::SeqCst) + 1;
+                    if n.is_multiple_of(100) {
+                        eprintln!(
+                            "{n}/{} files, {:?}",
+                            tasks.len(),
+                            started.elapsed().unwrap_or_default()
+                        );
+                    }
                 }
             });
         }

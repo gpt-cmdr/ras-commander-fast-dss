@@ -20,7 +20,7 @@
 
 use dss_core::dss6::Dss6File;
 use dss_core::location::Location;
-use dss_core::user_header::{user_header_bytes, UserHeaderEncoding};
+use dss_core::user_header::{UserHeaderEncoding, user_header_bytes};
 use dss_core::{decode_user_header_text, decode_utf8_replacing};
 use std::path::PathBuf;
 
@@ -39,11 +39,26 @@ fn path(case: &str) -> String {
 #[allow(clippy::type_complexity)]
 const CASES: &[(&str, &[u8], &str, &[u16])] = &[
     ("LONE-CONT", b"A\x80B", "A\u{fffd}B", &[0x41, 0x80]),
-    ("LONE-CONT-END", b"ABC\xbf", "ABC\u{fffd}", &[0x41, 0x42, 0x43]),
+    (
+        "LONE-CONT-END",
+        b"ABC\xbf",
+        "ABC\u{fffd}",
+        &[0x41, 0x42, 0x43],
+    ),
     ("TRUNC2", b"A\xc3B", "A\u{fffd}B", &[0x41, 0xC3, 0x42]),
     ("TRUNC3", b"A\xe2\x82B", "A\u{fffd}B", &[0x41, 0xE2, 0x82]),
-    ("TRUNC4", b"A\xf0\x9f\x8cB", "A\u{fffd}B", &[0x41, 0xF0, 0x9F]),
-    ("OVERLONG2", b"A\xc1\x81B", "A\u{fffd}\u{fffd}B", &[0x41, 0x41, 0x42]),
+    (
+        "TRUNC4",
+        b"A\xf0\x9f\x8cB",
+        "A\u{fffd}B",
+        &[0x41, 0xF0, 0x9F],
+    ),
+    (
+        "OVERLONG2",
+        b"A\xc1\x81B",
+        "A\u{fffd}\u{fffd}B",
+        &[0x41, 0x41, 0x42],
+    ),
     (
         "OVERLONG2-C0AF",
         b"A\xc0\xafB",
@@ -63,7 +78,12 @@ const CASES: &[(&str, &[u8], &str, &[u16])] = &[
         &[0x41, 0xF0, 0x80],
     ),
     // Java: one U+FFFD for an encoded surrogate (from_utf8_lossy would give three).
-    ("SURROGATE", b"A\xed\xa0\x80B", "A\u{fffd}B", &[0x41, 0xD800, 0x42]),
+    (
+        "SURROGATE",
+        b"A\xed\xa0\x80B",
+        "A\u{fffd}B",
+        &[0x41, 0xD800, 0x42],
+    ),
     (
         "SURROGATE-LOW",
         b"A\xed\xb0\x80B",
@@ -135,7 +155,12 @@ const CASES: &[(&str, &[u8], &str, &[u16])] = &[
         &[0x41, 0x62, 0x20AC, 0x80, 0x20],
     ),
     // Valid 4-byte UTF-8 (control case: standard UTF-8, step 1).
-    ("VALID4", b"A\xf0\x9f\x8c\x8aB", "A\u{1f30a}B", &[0x41, 0xF0, 0x9F]),
+    (
+        "VALID4",
+        b"A\xf0\x9f\x8c\x8aB",
+        "A\u{1f30a}B",
+        &[0x41, 0xF0, 0x9F],
+    ),
     (
         "CONT-RUN",
         b"A\x80\x80\x80\x80BCDE",

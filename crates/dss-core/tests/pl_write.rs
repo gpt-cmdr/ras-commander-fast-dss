@@ -8,17 +8,17 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use dss_core::dss6::write::{
-    check_file6, create_dss6, write_location6, write_rts6, DSS6_STEP_ORDER,
-};
+use dss_core::TsValues;
 use dss_core::dss6::Dss6File;
-use dss_core::dss7::write::{
-    create_dss7, validate_profile_input, write_location, write_pd, write_profile, write_rts,
-    BlockOutcome, FaultPoint, LocationInput, PdArrays, PdInput, ProfileArrays, ProfileInput,
-    RtsInput, RtsValues, WriteError, WriteOptions, WriteStep,
+use dss_core::dss6::write::{
+    DSS6_STEP_ORDER, check_file6, create_dss6, write_location6, write_rts6,
 };
 use dss_core::dss7::Dss7File;
-use dss_core::TsValues;
+use dss_core::dss7::write::{
+    BlockOutcome, FaultPoint, LocationInput, PdArrays, PdInput, ProfileArrays, ProfileInput,
+    RtsInput, RtsValues, WriteError, WriteOptions, WriteStep, create_dss7, validate_profile_input,
+    write_location, write_pd, write_profile, write_rts,
+};
 
 const J2020: i64 = 43_830;
 const MISSING: f32 = -f32::MAX;
@@ -358,12 +358,14 @@ fn input_refusals() {
     create_dss6(&p6).unwrap();
     let before6 = std::fs::read(&p6).unwrap();
     assert!(write_location(&p6, &loc(b"/A/B/C///F/"), &opts()).is_err());
-    assert!(write_profile(
-        &p6,
-        &input(b"/A/B/C//1Hour/F/", t(1, 1), &DEPTHS, &v),
-        &opts()
-    )
-    .is_err());
+    assert!(
+        write_profile(
+            &p6,
+            &input(b"/A/B/C//1Hour/F/", t(1, 1), &DEPTHS, &v),
+            &opts()
+        )
+        .is_err()
+    );
     assert_eq!(before6, std::fs::read(&p6).unwrap());
     let mut l = loc(b"/A/B/FLOW//1HOUR/F/");
     l.time_zone = None;
@@ -626,9 +628,11 @@ fn dss6_location_on_every_block_and_kept_by_rewrites() {
             String::from_utf8_lossy(k)
         );
     }
-    assert!(after[&b"/L/OTHER/FLOW/01JAN2020/1HOUR/T/".to_vec()]
-        .1
-        .is_none());
+    assert!(
+        after[&b"/L/OTHER/FLOW/01JAN2020/1HOUR/T/".to_vec()]
+            .1
+            .is_none()
+    );
     for n in &names {
         let g = locate6(&p, n);
         assert_eq!((g.x, g.y, g.z), (-97.25, 30.5, 612.5));
@@ -665,10 +669,11 @@ fn dss6_location_on_every_block_and_kept_by_rewrites() {
     // An equal write stores nothing.
     let bytes = std::fs::read(&p).unwrap();
     let r = write_location6(&p, &u, &opts()).unwrap();
-    assert!(r
-        .blocks
-        .iter()
-        .all(|b| b.outcome == BlockOutcome::Unchanged));
+    assert!(
+        r.blocks
+            .iter()
+            .all(|b| b.outcome == BlockOutcome::Unchanged)
+    );
     assert_eq!(bytes, std::fs::read(&p).unwrap());
 }
 
@@ -887,7 +892,7 @@ fn fuzz_inputs_never_panic() {
         let start = t((next() % 800) as i64, (next() % 24) as i64);
         let inp = input(&path, start, &depths, &vals);
         if write_profile(&p, &inp, &opts()).is_ok() {
-            assert!(nd > 0 && !vals.is_empty() && vals.len() % nd == 0);
+            assert!(nd > 0 && !vals.is_empty() && vals.len().is_multiple_of(nd));
         }
     }
     assert!(!snapshot7(&p).is_empty());

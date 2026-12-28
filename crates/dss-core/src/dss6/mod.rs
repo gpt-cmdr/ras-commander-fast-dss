@@ -48,11 +48,11 @@ pub use header::{Dss6Header, EOF_FLAG, HEADER_BYTES, KFSIZE_WRITE_LOCKED, NPERM}
 pub use info::{Dss6Info, INFO_FLAG, NINFO};
 pub use lookup::Dss6Record;
 pub use pd::{Dss6Pd, Dss6PdMeta, LabelStyle, PdError};
-pub use source::{word_byte_offset, FileSource, ReadAt};
+pub use source::{FileSource, ReadAt, word_byte_offset};
 pub use ts::{Dss6TsRecord, TsError, TsLayout, TsReadOptions};
 // Opt-in HEC "no data" refusal.
-pub use ts::{all_hec_no_data, NoDataPolicy, NO_DATA_STATUS};
-pub use walk::{record_type_abbrev, BinWalk, CatalogOptions, Dss6BinEntry, InfoCheck};
+pub use ts::{NO_DATA_STATUS, NoDataPolicy, all_hec_no_data};
+pub use walk::{BinWalk, CatalogOptions, Dss6BinEntry, InfoCheck, record_type_abbrev};
 
 use crate::catalog::{AnomalyKind, CatalogAnomaly};
 use source::physical_words;

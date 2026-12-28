@@ -13,8 +13,8 @@
 //! default), and then subtracts a swath's offset from pixel coordinates. That can only move a
 //! coordinate by its last bits, and no grid checked reaches it: 2^26 cells is 64 MiB.
 
-use super::geometry::{is_clockwise, Part, Pt};
-use super::{refused, ZoneLimits};
+use super::geometry::{Part, Pt, is_clockwise};
+use super::{ZoneLimits, refused};
 use crate::error::VortexError;
 
 /// `static_cast<int>` as x64 compiled code does it (`cvttsd2si`): the "integer indefinite" for NaN

@@ -784,11 +784,7 @@ impl Wk<'_> {
         }
         let bil = |v: f64| -> f64 {
             let a = v.abs();
-            if a <= 1.0 {
-                1.0 - a
-            } else {
-                0.0
-            }
+            if a <= 1.0 { 1.0 - a } else { 0.0 }
         };
         let mut j = self.filt_y;
         let mut jmax = self.yrad;

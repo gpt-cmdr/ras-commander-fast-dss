@@ -2,9 +2,9 @@
 
 mod dss6_support;
 
-use dss6_support::{build, mixed_records, Opts, Rec, Spy};
 use dss_core::dss6::{CatalogOptions, Dss6Error, Dss6File, InfoCheck};
 use dss_core::{AnomalyKind, HeaderError, RecordStatus};
+use dss6_support::{Opts, Rec, Spy, build, mixed_records};
 use std::collections::BTreeSet;
 
 fn full_opts() -> CatalogOptions {
@@ -85,10 +85,11 @@ fn lookup_finds_live_records_only() {
         }
     }
     // Lower case is normalized (zcheck6 lines 70-82).
-    assert!(f
-        .lookup(b"/basin/loc007/flow/01jan2000/1hour/obs/")
-        .unwrap()
-        .is_some());
+    assert!(
+        f.lookup(b"/basin/loc007/flow/01jan2000/1hour/obs/")
+            .unwrap()
+            .is_some()
+    );
     // Pseudo-regular E part converts to the stored IR- form.
     let p = f
         .lookup(b"/A/B/FLOW/01JAN2000/~1DAY/OBS/")
@@ -98,10 +99,11 @@ fn lookup_finds_live_records_only() {
         p.entry.pathname,
         b"/A/B/FLOW/01JAN2000/IR-YEAR/OBS/".to_vec()
     );
-    assert!(f
-        .lookup(b"/NOT/THERE/FLOW/01JAN2000/1HOUR/OBS/")
-        .unwrap()
-        .is_none());
+    assert!(
+        f.lookup(b"/NOT/THERE/FLOW/01JAN2000/1HOUR/OBS/")
+            .unwrap()
+            .is_none()
+    );
     assert!(f.lookup(b"").unwrap().is_none());
     assert!(f.lookup(&[b'/'; 500]).unwrap().is_none());
 }

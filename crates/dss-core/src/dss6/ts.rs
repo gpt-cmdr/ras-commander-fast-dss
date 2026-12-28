@@ -19,7 +19,7 @@
 
 use super::compress::{self, CompressError, CompressionHeader};
 use super::info::unpack_chars;
-use super::interval::{self, BlockSpan, EPart, DAY_MINUTES};
+use super::interval::{self, BlockSpan, DAY_MINUTES, EPart};
 use super::lookup::Dss6Record;
 use super::pathname::split_parts;
 use super::source::byte_offset_word;
@@ -869,7 +869,9 @@ mod p60_header_text_tests {
     use super::*;
 
     fn words(b: &[u8; 8]) -> Vec<i32> {
-        b.chunks_exact(4)
+        b.as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect()
     }

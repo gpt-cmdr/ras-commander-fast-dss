@@ -2,11 +2,11 @@
 //! - malformed SNODAS headers give typed errors and never panic;
 //! - one ZIP archive's rasters have an aggregate budget, enforced before decoding.
 
-use dss_vortex::import::{open_source, OpenOptions, StopFlag};
+use dss_vortex::VortexError;
+use dss_vortex::import::{OpenOptions, StopFlag, open_source};
 use dss_vortex::source::raster::{Limits, ReadOptions};
 use dss_vortex::source::snodas::{self, SnodasFile, SnodasOptions, SnodasTimes};
-use dss_vortex::source::zipped::{read_zip, read_zip_with, ArchiveBudget};
-use dss_vortex::VortexError;
+use dss_vortex::source::zipped::{ArchiveBudget, read_zip, read_zip_with};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 

@@ -4,9 +4,9 @@
 
 mod dss7_common;
 
-use dss7_common::{build, get_word, set_word, standard_spec, Rec, Spec};
 use dss_core::dss7::{CatalogOptions, ChainState, Dss7Error, Dss7File, InfoCheck, InfoProblem};
 use dss_core::{AnomalyKind, RecordStatus};
+use dss7_common::{Rec, Spec, build, get_word, set_word, standard_spec};
 
 fn full() -> CatalogOptions {
     CatalogOptions {
@@ -111,18 +111,21 @@ fn lookup_is_case_insensitive_and_matches_scan() {
         }
     }
     // Deleted and renamed entries are not found; nor are absent names.
-    assert!(f
-        .lookup(b"/BASIN/OLD/FLOW/01Jan2020/1Hour/RUN/")
-        .unwrap()
-        .is_none());
-    assert!(f
-        .lookup(b"/BASIN/RENAMED/FLOW/01Jan2020/1Hour/RUN/")
-        .unwrap()
-        .is_none());
-    assert!(f
-        .lookup(b"/NOT/THERE/FLOW/01Jan2020/1Hour/RUN/")
-        .unwrap()
-        .is_none());
+    assert!(
+        f.lookup(b"/BASIN/OLD/FLOW/01Jan2020/1Hour/RUN/")
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        f.lookup(b"/BASIN/RENAMED/FLOW/01Jan2020/1Hour/RUN/")
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        f.lookup(b"/NOT/THERE/FLOW/01Jan2020/1Hour/RUN/")
+            .unwrap()
+            .is_none()
+    );
     assert!(matches!(f.lookup(b""), Err(Dss7Error::BadPathname)));
     assert!(matches!(
         f.lookup(&[b'/'; 400]),
@@ -154,14 +157,16 @@ fn orphan_bin_detected_and_not_found_by_lookup() {
     assert_eq!(cat.stats.table_chain_miss, 1);
     assert_eq!(count(&cat.catalog, AnomalyKind::OrphanBin), 1);
     // HEC's catalog lists it (it is live in a bin) but a lookup cannot reach it.
-    assert!(cat
-        .catalog
-        .live()
-        .any(|e| e.pathname == b"/BASIN/ORPHAN/FLOW/01Jan2020/1Hour/RUN/"));
-    assert!(f
-        .lookup(b"/BASIN/ORPHAN/FLOW/01Jan2020/1Hour/RUN/")
-        .unwrap()
-        .is_none());
+    assert!(
+        cat.catalog
+            .live()
+            .any(|e| e.pathname == b"/BASIN/ORPHAN/FLOW/01Jan2020/1Hour/RUN/")
+    );
+    assert!(
+        f.lookup(b"/BASIN/ORPHAN/FLOW/01Jan2020/1Hour/RUN/")
+            .unwrap()
+            .is_none()
+    );
 }
 
 #[test]

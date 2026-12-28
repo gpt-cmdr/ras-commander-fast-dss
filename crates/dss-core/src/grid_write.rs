@@ -452,7 +452,7 @@ pub fn plan_grid(input: &GridInput, version: u8) -> Result<GridPlan, GridWriteEr
             None if period => {
                 return Err(bad_path(
                     "PER-AVER and PER-CUM grids need an E part (the period end)",
-                ))
+                ));
             }
             Some(t) if period && GridPlan::seconds(t) <= GridPlan::seconds(s) => {
                 return Err(bad_path(format!(
@@ -460,10 +460,10 @@ pub fn plan_grid(input: &GridInput, version: u8) -> Result<GridPlan, GridWriteEr
                      PER-AVER and PER-CUM grids; got {:?} to {:?}",
                     String::from_utf8_lossy(d),
                     String::from_utf8_lossy(e)
-                )))
+                )));
             }
             Some(t) if GridPlan::seconds(t) < GridPlan::seconds(s) => {
-                return Err(bad_path("the E part time is earlier than the D part time"))
+                return Err(bad_path("the E part time is earlier than the D part time"));
             }
             _ => {}
         }
@@ -602,14 +602,14 @@ pub fn plan_grid(input: &GridInput, version: u8) -> Result<GridPlan, GridWriteEr
                 "PRECIP_2_BYTE is a DSS6 compression; heclib's DSS7 grid store refuses it \
                  (zspatialGridStore.c: \"Unsupported Compression\"); use ZLIB"
                     .into(),
-            ))
+            ));
         }
         (GridCompression::Uncompressed, 6) => {
             return Err(GridWriteError::Unsupported(
                 "DSS6 grids are stored ZLIB or PRECIP_2_BYTE compressed (Monolith's DSS6 \
                  store has no uncompressed path)"
                     .into(),
-            ))
+            ));
         }
         (GridCompression::Precip2Byte { scale_factor, base }, _) => {
             if scale_factor.is_some() != base.is_some() {
@@ -617,13 +617,13 @@ pub fn plan_grid(input: &GridInput, version: u8) -> Result<GridPlan, GridWriteEr
                     "give both the PRECIP_2_BYTE scale factor and base, or neither",
                 ));
             }
-            if let (Some(s), Some(b)) = (scale_factor, base) {
-                if !s.is_finite() || s <= 0.0 || !b.is_finite() {
-                    return Err(bad(
-                        "the PRECIP_2_BYTE scale factor must be finite and positive and the \
+            if let (Some(s), Some(b)) = (scale_factor, base)
+                && (!s.is_finite() || s <= 0.0 || !b.is_finite())
+            {
+                return Err(bad(
+                    "the PRECIP_2_BYTE scale factor must be finite and positive and the \
                          base finite",
-                    ));
-                }
+                ));
             }
         }
         _ => {}
@@ -707,11 +707,7 @@ fn quantize(v: f32, scale: f32, base: f32) -> i32 {
     }
     // (v - base) * scale in float, then + 0.5 in double, then d2i (truncation, NaN -> 0).
     let q = (f64::from((v - base) * scale) + 0.5) as i32;
-    if q > 32_768 {
-        -1
-    } else {
-        i32::from(q as i16)
-    }
+    if q > 32_768 { -1 } else { i32::from(q as i16) }
 }
 
 /// `DataCompression.compress` (Monolith 3.3.27 offsets 0-388): quantize, then run-length

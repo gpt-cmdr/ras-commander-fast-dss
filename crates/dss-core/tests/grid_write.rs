@@ -16,17 +16,17 @@ mod dss7_common;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use dss7_common::Rng;
-use dss_core::dss6::write::{check_file6, create_dss6, write_grid6, DSS6_STEP_ORDER};
 use dss_core::dss6::Dss6File;
-use dss_core::dss7::write::{
-    create_dss7, validate_grid_input, write_grid, write_rts, AlbersParameters, BlockOutcome,
-    FaultPoint, GridCompression, GridInput, GridProjection, RtsInput, RtsValues,
-    SpecifiedReference, WriteError, WriteOptions, WriteStep,
-};
+use dss_core::dss6::write::{DSS6_STEP_ORDER, check_file6, create_dss6, write_grid6};
 use dss_core::dss7::Dss7File;
-use dss_core::grid_write::{grid_statistics, GRID_NODATA, UNDEFINED_STORAGE};
-use dss_core::{Grid, GridType, GRID_UNDEFINED};
+use dss_core::dss7::write::{
+    AlbersParameters, BlockOutcome, FaultPoint, GridCompression, GridInput, GridProjection,
+    RtsInput, RtsValues, SpecifiedReference, WriteError, WriteOptions, WriteStep, create_dss7,
+    validate_grid_input, write_grid, write_rts,
+};
+use dss_core::grid_write::{GRID_NODATA, UNDEFINED_STORAGE, grid_statistics};
+use dss_core::{GRID_UNDEFINED, Grid, GridType};
+use dss7_common::Rng;
 
 const UTM17N: &str = "PROJCS[\"NAD_1983_UTM_Zone_17N\",GEOGCS[\"GCS_North_American_1983\",DATUM[\"D_North_American_1983\",SPHEROID[\"GRS_1980\",6378137.0,298.257222101]],PRIMEM[\"Greenwich\",0.0],UNIT[\"Degree\",0.0174532925199433]],PROJECTION[\"Transverse_Mercator\"],PARAMETER[\"False_Easting\",500000.0],PARAMETER[\"False_Northing\",0.0],PARAMETER[\"Central_Meridian\",-81.0],PARAMETER[\"Scale_Factor\",0.9996],PARAMETER[\"Latitude_Of_Origin\",0.0],UNIT[\"Meter\",1.0]]";
 
@@ -260,9 +260,10 @@ fn round_trips_both_versions() {
             match &input.projection {
                 GridProjection::Albers(_) => {
                     assert_eq!(g.grid_type, GridType::Albers);
-                    assert!(g
-                        .srs_definition
-                        .starts_with("PROJCS[\"USA_Contiguous_Albers"));
+                    assert!(
+                        g.srs_definition
+                            .starts_with("PROJCS[\"USA_Contiguous_Albers")
+                    );
                     let al = g.albers.as_ref().unwrap();
                     assert_eq!(
                         (al.datum, al.first_standard_parallel, al.central_meridian),
@@ -690,8 +691,10 @@ fn type_change_of_another_record_is_refused() {
 // ---------------------------------------------------------------------------------
 
 fn words7(b: &[u8]) -> Vec<i64> {
-    b.chunks_exact(8)
-        .map(|c| i64::from_le_bytes(c.try_into().unwrap()))
+    b.as_chunks::<8>()
+        .0
+        .iter()
+        .map(|&c| i64::from_le_bytes(c))
         .collect()
 }
 
@@ -808,9 +811,10 @@ fn assert_others_identical(v: u8, before: &[u8], after: &[u8], target: &[u8]) {
                 );
             }
         }
-        assert!(b
-            .keys()
-            .all(|k| k.as_slice() == target || a.contains_key(k)));
+        assert!(
+            b.keys()
+                .all(|k| k.as_slice() == target || a.contains_key(k))
+        );
     }
 }
 
@@ -1113,8 +1117,10 @@ fn fixture_ops() -> Vec<Op> {
     let z = std::fs::read(fixture("p24_hec_grid_cells.zlib")).unwrap();
     let raw = miniz_oxide::inflate::decompress_to_vec_zlib(&z).unwrap();
     let all: Vec<f32> = raw
-        .chunks_exact(4)
-        .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|&b| f32::from_le_bytes(b))
         .collect();
     let text = std::fs::read_to_string(fixture("p24_hec_grid_ops.tsv")).unwrap();
     text.lines()
@@ -1368,7 +1374,9 @@ fn hec_fixture_replay_and_read() {
         }
         let n = ops.iter().filter(|o| o.version == v).count();
         assert!(identical > 0 && identical + deflate_only == n, "v{v}");
-        eprintln!("v{v}: compressed cells word-identical in {identical} records, deflate streams differ in {deflate_only}");
+        eprintln!(
+            "v{v}: compressed cells word-identical in {identical} records, deflate streams differ in {deflate_only}"
+        );
     }
     let _ = std::fs::remove_dir_all(&d);
 }

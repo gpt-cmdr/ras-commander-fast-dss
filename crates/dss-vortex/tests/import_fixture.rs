@@ -11,7 +11,7 @@ use dss_core::dss6::Dss6File;
 use dss_core::dss7::Dss7File;
 use dss_core::grid::Grid;
 use dss_vortex::crs::Envelope;
-use dss_vortex::import::{import_gridded, Bounds, ImportParts, ImportRequest, Selection};
+use dss_vortex::import::{Bounds, ImportParts, ImportRequest, Selection, import_gridded};
 use dss_vortex::warp::Method;
 use dss_vortex::{Crs, DataType};
 use serde_json::Value;
@@ -312,15 +312,19 @@ fn sample() -> (Vec<Value>, BTreeMap<String, Grid>) {
 #[test]
 fn an_extra_or_missing_record_either_side_fails() {
     let (wanted, got) = sample();
-    assert!(differences(&wanted[1..], &got, false)
-        .iter()
-        .any(|p| p.starts_with("extra here")));
+    assert!(
+        differences(&wanted[1..], &got, false)
+            .iter()
+            .any(|p| p.starts_with("extra here"))
+    );
     let mut short = got.clone();
     let first = short.keys().next().unwrap().clone();
     short.remove(&first);
-    assert!(differences(&wanted, &short, false)
-        .iter()
-        .any(|p| p.starts_with("missing here")));
+    assert!(
+        differences(&wanted, &short, false)
+            .iter()
+            .any(|p| p.starts_with("missing here"))
+    );
 }
 
 #[test]
@@ -331,9 +335,11 @@ fn empty_sides_and_a_repeated_record_fail() {
     assert!(!differences(&[], &BTreeMap::new(), false).is_empty());
     let mut twice = wanted.clone();
     twice.push(wanted[0].clone());
-    assert!(differences(&twice, &got, false)
-        .iter()
-        .any(|p| p.contains("repeats")));
+    assert!(
+        differences(&twice, &got, false)
+            .iter()
+            .any(|p| p.contains("repeats"))
+    );
 }
 
 #[test]
@@ -394,7 +400,9 @@ fn every_metadata_field_can_fail() {
     // A short cell array.
     let mut changed = got.clone();
     changed.get_mut(&name).unwrap().data.pop();
-    assert!(differences(&wanted, &changed, false)
-        .iter()
-        .any(|p| p.contains("cells for")));
+    assert!(
+        differences(&wanted, &changed, false)
+            .iter()
+            .any(|p| p.contains("cells for"))
+    );
 }

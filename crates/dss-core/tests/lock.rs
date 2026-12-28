@@ -14,12 +14,12 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{channel, Receiver};
+use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use dss_core::dss6::{CatalogOptions as Catalog6, Dss6File};
 use dss_core::dss7::Dss7File;
-use dss_core::lock::{ensure_unlocked_for_write, lock_status, LockPolicy, LockReason, LockReport};
+use dss_core::lock::{LockPolicy, LockReason, LockReport, ensure_unlocked_for_write, lock_status};
 
 const HOLDER_ENV: &str = "DSS_LOCK_HOLDER_FILE";
 const HOLDER_DENY_ENV: &str = "DSS_LOCK_HOLDER_DENY_SHARE";
@@ -134,10 +134,10 @@ impl Holder {
             for line in BufReader::new(stdout).lines() {
                 let Ok(line) = line else { break };
                 // libtest may print "test holder_entry ... " on the same line.
-                if let Some(i) = line.find("HOLDER ") {
-                    if tx.send(line[i + 7..].to_string()).is_err() {
-                        break;
-                    }
+                if let Some(i) = line.find("HOLDER ")
+                    && tx.send(line[i + 7..].to_string()).is_err()
+                {
+                    break;
                 }
             }
         });
@@ -209,7 +209,7 @@ mod holder_sys {
     // kernel32 LockFile/UnlockFile: what the CRT's _locking calls. Test-only FFI;
     // dss-core itself stays free of unsafe code.
     #[link(name = "kernel32")]
-    extern "system" {
+    unsafe extern "system" {
         fn LockFile(h: *mut core::ffi::c_void, lo: u32, hi: u32, nlo: u32, nhi: u32) -> i32;
         fn UnlockFile(h: *mut core::ffi::c_void, lo: u32, hi: u32, nlo: u32, nhi: u32) -> i32;
     }
@@ -241,7 +241,7 @@ mod holder_sys {
 
 #[cfg(unix)]
 mod holder_sys {
-    use nix::fcntl::{fcntl, FcntlArg};
+    use nix::fcntl::{FcntlArg, fcntl};
     use nix::libc;
     use std::fs::File;
 
@@ -724,7 +724,7 @@ fn p76_coalesced_probe_equals_per_word_probe() {
                 x ^= x << 13;
                 x ^= x >> 7;
                 x ^= x << 17;
-                if x % 9 == 0 {
+                if x.is_multiple_of(9) {
                     set.push((off, len));
                 }
             }

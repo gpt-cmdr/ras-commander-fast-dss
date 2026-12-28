@@ -77,7 +77,7 @@ fn sample7_catalog_and_lookup() {
     assert_eq!(r.record_type, 100);
     assert_eq!(r.info.status, 0, "7-10 writes info status 0");
     assert_eq!(r.info.last_write_ms / 1000, 1_249_981); // Monolith last_write_time_value
-                                                        // First / last valid value: 12Jul1877 00:00 and 01Jan1878 00:00 (24:00 convention).
+    // First / last valid value: 12Jul1877 00:00 and 01Jan1878 00:00 (24:00 convention).
     assert_eq!(r.info.first_date, (-8208, 86400));
     assert_eq!(r.info.last_date, (-8035, 86400));
     let e = cat

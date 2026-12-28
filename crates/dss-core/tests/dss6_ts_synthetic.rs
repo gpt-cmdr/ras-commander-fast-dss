@@ -2,9 +2,9 @@
 
 mod dss6_ts_support;
 
-use dss6_ts_support::{sample_file, secs};
 use dss_core::dss6::{DatasetOptions, Dss6File, TsError, TsLayout, TsReadOptions};
 use dss_core::{TsKind, TsValues};
+use dss6_ts_support::{sample_file, secs};
 
 fn f32s(v: &TsValues) -> &[f32] {
     match v {

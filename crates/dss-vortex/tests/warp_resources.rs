@@ -2,13 +2,13 @@
 //!
 //! This file has one test, because the allocator's counters are process-wide.
 
+use dss_vortex::VortexError;
 use dss_vortex::crs::{CrsDef, Envelope};
 use dss_vortex::frame::GeoTransform;
 use dss_vortex::warp::{
-    Method, SourceGrid, WarpEnvelope, WarpLimits, WarpPlan, WarpSpec, DEFAULT_MAX_CELLS,
-    FORMAT_MAX_CELLS, MAX_WARP_THREADS,
+    DEFAULT_MAX_CELLS, FORMAT_MAX_CELLS, MAX_WARP_THREADS, Method, SourceGrid, WarpEnvelope,
+    WarpLimits, WarpPlan, WarpSpec,
 };
-use dss_vortex::VortexError;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::SeqCst};
 
@@ -35,7 +35,8 @@ unsafe impl GlobalAlloc for Recording {
                 return std::ptr::null_mut();
             }
         }
-        let p = System.alloc(layout);
+        // SAFETY: forwarded directly to the system allocator with the caller's layout.
+        let p = unsafe { System.alloc(layout) };
         if !p.is_null() {
             let live = LIVE.fetch_add(layout.size(), SeqCst) + layout.size();
             PEAK.fetch_max(live, SeqCst);
@@ -44,7 +45,8 @@ unsafe impl GlobalAlloc for Recording {
     }
 
     unsafe fn dealloc(&self, p: *mut u8, layout: Layout) {
-        System.dealloc(p, layout);
+        // SAFETY: caller guarantees `p` was allocated with `layout` via this allocator.
+        unsafe { System.dealloc(p, layout) };
         LIVE.fetch_sub(layout.size(), SeqCst);
     }
 }

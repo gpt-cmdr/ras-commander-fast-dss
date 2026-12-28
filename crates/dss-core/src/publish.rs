@@ -233,14 +233,14 @@ fn hard_link(tmp: &Path, dest: &Path) -> io::Result<()> {
         for f in faults() {
             match f {
                 PublishFault::LinkKind(k) => {
-                    return Err(io::Error::new(k, "injected hard-link fault"))
+                    return Err(io::Error::new(k, "injected hard-link fault"));
                 }
                 PublishFault::LinkRawOs(code) => return Err(io::Error::from_raw_os_error(code)),
                 PublishFault::LinkTransient(m) if n <= m => {
                     return Err(io::Error::new(
                         io::ErrorKind::Interrupted,
                         "injected transient hard-link fault",
-                    ))
+                    ));
                 }
                 _ => {}
             }
@@ -439,7 +439,7 @@ pub(crate) fn exists(path: &Path) -> bool {
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 fn rename_noreplace(tmp: &Path, dest: &Path) -> io::Result<bool> {
     use nix::errno::Errno;
-    use nix::fcntl::{renameat2, RenameFlags, AT_FDCWD};
+    use nix::fcntl::{AT_FDCWD, RenameFlags, renameat2};
     match renameat2(AT_FDCWD, tmp, AT_FDCWD, dest, RenameFlags::RENAME_NOREPLACE) {
         Ok(()) => Ok(true),
         Err(Errno::EEXIST) => Err(io::Error::from(io::ErrorKind::AlreadyExists)),

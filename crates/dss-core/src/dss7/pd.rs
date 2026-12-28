@@ -30,7 +30,7 @@ use std::io::{Read, Seek};
 
 use super::info::Area;
 use super::{Dss7Error, Dss7File, RecordRef};
-use crate::paireddata::{PairedData, PdValues, PD, PDD};
+use crate::paireddata::{PD, PDD, PairedData, PdValues};
 
 /// `INT_HEAD_pdNumberOrdinates` .. `INT_HEAD_pdUnits` (`headers/zStructAllocation.h`
 /// lines 107–112).
@@ -279,7 +279,9 @@ pub(crate) fn split_precision(p: i32) -> (i32, i32) {
 }
 
 fn ints_from_bytes(b: &[u8], n: usize) -> Vec<i32> {
-    b.chunks_exact(4)
+    b.as_chunks::<4>()
+        .0
+        .iter()
         .take(n)
         .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
         .collect()
@@ -382,14 +384,18 @@ impl<R: Read + Seek> Dss7File<R> {
         let v2 = self.pd_area_bytes(rec, info.values2, need2)?;
         let (ordinates, values) = if rt == PD {
             let f = |b: &[u8]| -> Vec<f32> {
-                b.chunks_exact(4)
+                b.as_chunks::<4>()
+                    .0
+                    .iter()
                     .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
                     .collect()
             };
             (PdValues::F32(f(&v1)), PdValues::F32(f(&v2)))
         } else {
             let f = |b: &[u8]| -> Vec<f64> {
-                b.chunks_exact(8)
+                b.as_chunks::<8>()
+                    .0
+                    .iter()
                     .map(|c| {
                         let mut a = [0u8; 8];
                         a.copy_from_slice(c);
@@ -461,10 +467,12 @@ mod tests {
 
     fn pack(s: &[u8]) -> Vec<i32> {
         let mut b = s.to_vec();
-        while b.len() % 4 != 0 {
+        while !b.len().is_multiple_of(4) {
             b.push(0);
         }
-        b.chunks_exact(4)
+        b.as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| i32::from_le_bytes([c[0], c[1], c[2], c[3]]))
             .collect()
     }
