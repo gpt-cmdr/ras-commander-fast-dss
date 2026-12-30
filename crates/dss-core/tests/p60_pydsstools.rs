@@ -2,7 +2,7 @@
 //!
 //! - E1: DSS6 time-series units and type are C strings (cut at the first NUL), as heclib's
 //!   `stringFortToC` returns them and Monolith reads them; pydsstools leaves `CFS`, NUL and
-//!   stray bytes in the units word when a container is stored twice.
+//!   stray bytes in the units word when a series is stored with `location=`.
 //! - E2: a legacy grid header whose byte count (int 0) exceeds the stored header reads,
 //!   as in Monolith (`GridInfoFlat.unflatten` ignores int 0); pydsstools `put_grid0`
 //!   writes 764 into a shorter header.
