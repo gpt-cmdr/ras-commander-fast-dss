@@ -2,7 +2,7 @@
   "schema": "ras-commander-fast-dss-source/1",
   "files": {
     ".gitattributes": "fa135a73885b3d6be11247935441c3d2aa359a51d9d507b7d807804f788514e9",
-    ".github/workflows/build.yml": "aea33eaa43cbf02bb4d0f77418ec6a6b26bfc449bd7525c70fca96ec59735530",
+    ".github/workflows/build.yml": "30d4e332b1d7b8ae45c7b7e4ecf8e10062e0318130ea86e5b73bfaad93fa9d1f",
     ".github/workflows/ci.yml": "6f692cedfa4f897108377222eef5e3d78ceab005fb8765c9e6d19ce137dc9b40",
     ".github/workflows/release.yml": "e1f47a192feb6ad2e4987da2270786e2c3c9e56f2ae001696e64d44caacdd6a6",
     ".gitignore": "fe815975b01897e9b5c6d88cb737048f2fe0f0fd8d00bf61a45b7270ff32cbb8",
@@ -371,7 +371,7 @@
     "docs/format/README.md": "5af1fd9625a4aed8eb529ae7e52f0dadb61483aa1985e14a5aa3c2b61071d2e1",
     "docs/format/dss6.md": "00e9f32f9974c2931db48ed775509e484ac1a256f765d24dbf95ff66b3039b1f",
     "docs/format/dss7.md": "37bb8916f81626f4127b68ebddf90b1dbec95870a65a133c1688d85b4d4b2dcd",
-    "docs/releasing.md": "c8192b1941290b78d3d105b04513b620cd01f66dfe91f777130c2e7a9e6d4ca8",
+    "docs/releasing.md": "96589d3dfaddebcdb564d8f00f2f07c6efb8a7d87b54ff3dbfcd6108095f1c64",
     "fixtures/public/BaldEagleDamBrk.dss": "e692c085407b755bd6283b83fc57fabb41f80cd4c1df0cf74eb17774bfecd227",
     "fixtures/public/Muncie.dss": "266ef1efb6ce0ae539a2cd503b2ffab2d12b0c1ede6b5fa558e65aa9241f1b25",
     "fixtures/public/README.md": "13a20698c64a0cd82c342871ad5bb198fccc51be0941e8faeacac1125f21c520",

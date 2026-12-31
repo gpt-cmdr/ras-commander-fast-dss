@@ -20,9 +20,11 @@ The Python distribution `ras-commander-fast-dss` is the release artifact. Its ve
    published. Publishing it is the only trigger of `release.yml`: a push, a tag push or a
    dispatch starts nothing in it.
 6. Every job of `release.yml` and of the `build.yml` it calls runs on a GitHub-hosted runner.
-   Every job is attached to a protected environment (`pypi`, `crates-io` for the crates, or
-   `signing` for the Windows wheel, below), whose required reviewer is the maintainer and whose
-   deployment rule allows only `v*` tags. Approve the waiting jobs:
+   Every job is attached to a protected environment (`pypi`, or
+   `crates-io` for the crates), whose required reviewer is the maintainer and whose
+   deployment rule allows only `v*` tags. The Windows wheel is the exception: its environment,
+   `signing`, has the `v*` rule but no required reviewer, so that job starts by itself. Approve the
+   waiting jobs:
    - **Builds:** the wheels (Windows x86_64; manylinux and musllinux, x86_64 and aarch64,
      cross-linked with zig; macOS arm64 and x86_64) and the sdist. Each job first checks the tag against
      `Cargo.toml` and `pyproject.toml` (`scripts/check_release_tag.py`). The Windows and
