@@ -20,11 +20,10 @@ The Python distribution `ras-commander-fast-dss` is the release artifact. Its ve
    published. Publishing it is the only trigger of `release.yml`: a push, a tag push or a
    dispatch starts nothing in it.
 6. Every job of `release.yml` and of the `build.yml` it calls runs on a GitHub-hosted runner.
-   Every job is attached to a protected environment (`pypi`, or
-   `crates-io` for the crates), whose required reviewer is the maintainer and whose
-   deployment rule allows only `v*` tags. The Windows wheel is the exception: its environment,
-   `signing`, has the `v*` rule but no required reviewer, so that job starts by itself. Approve the
-   waiting jobs:
+   Every job is attached to an environment: `pypi`, `signing` for the Windows wheel, or
+   `crates-io` for the crates. `pypi` and `signing` allow only `v*` tags. None of them has a
+   required reviewer, so publishing the GitHub Release is the approval: the jobs below then run
+   without asking again, uploads to PyPI and crates.io included. Check the draft before you publish it.
    - **Builds:** the wheels (Windows x86_64; manylinux and musllinux, x86_64 and aarch64,
      cross-linked with zig; macOS arm64 and x86_64) and the sdist. Each job first checks the tag against
      `Cargo.toml` and `pyproject.toml` (`scripts/check_release_tag.py`). The Windows and
@@ -44,7 +43,7 @@ The Python distribution `ras-commander-fast-dss` is the release artifact. Its ve
      then the core and vortex crates, skipping versions already on crates.io.
 7. Routine CI (`ci.yml`) runs on GitHub-hosted Linux, Windows and macOS (arm64 and x86_64)
    runners. If a release job fails, fix the cause
-   and re-run only that job, which asks for approval again; never rebuild or upload an
+   and re-run only that job, which starts without asking; never rebuild or upload an
    artifact outside the workflow. The publish job is safe to re-run
    (`scripts/release_assets.py`):
    - Release assets already attached with the same bytes are kept; missing ones are
