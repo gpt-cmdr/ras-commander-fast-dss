@@ -22,12 +22,15 @@ The Python distribution `ras-commander-fast-dss` is the release artifact. Its ve
 6. Every job of `release.yml` and of the `build.yml` it calls runs on a GitHub-hosted runner.
    Every job is attached to a protected environment (`pypi`, or
    `crates-io` for the crates), whose required reviewer is the maintainer and whose
-   deployment rule allows only `v*` tags. Approve the waiting jobs:
+   deployment rule allows only `v*` tags. The Windows wheel is the exception: its environment,
+   `signing`, has the `v*` rule but no required reviewer, so that job starts by itself. Approve the
+   waiting jobs:
    - **Builds:** the wheels (Windows x86_64; manylinux and musllinux, x86_64 and aarch64,
      cross-linked with zig; macOS arm64 and x86_64) and the sdist. Each job first checks the tag against
      `Cargo.toml` and `pyproject.toml` (`scripts/check_release_tag.py`). The Windows and
-     Linux x86_64 glibc wheels and the sdist are installed and smoke-tested; the other Linux
-     wheels are checked with an ELF check (`scripts/check_linux_wheel_tags.py`). Each macOS
+     Linux x86_64 glibc wheels and the sdist are installed and smoke-tested, the Windows wheel after
+     its extension module is signed as CLB Engineering Corporation (Azure trusts the `signing`
+     environment to do it); the other Linux wheels are checked with an ELF check (`scripts/check_linux_wheel_tags.py`). Each macOS
      wheel is built on its own architecture (`macos-15`, `macos-15-intel`), checked against its
      platform tag (`scripts/check_macos_wheel.py`), and run through the Python suite. The README states the dependency (numpy) and tested-OS caveats;
      keep them current.

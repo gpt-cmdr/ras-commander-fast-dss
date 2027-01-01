@@ -2,6 +2,10 @@
 
 ## 0.3.1
 
+### Added
+
+- The extension module in the Windows wheel is signed by CLB Engineering Corporation.
+
 ### Changed
 
 - **The patched readers move to upstream 0.13.1.** `ras-commander-fast-dss-hdf5-reader` and

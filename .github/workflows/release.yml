@@ -19,7 +19,11 @@ concurrency:
 
 jobs:
   wheels:
+    permissions:
+      contents: read
+      id-token: write # build.yml signs the Windows extension module
     uses: ./.github/workflows/build.yml
+    secrets: inherit # a called workflow gets no secrets of its `signing` environment without this
 
   sdist:
     name: Source distribution
